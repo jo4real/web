@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebOS</title>
+<style>
+/* =====================================================================
+   WebOS · Sistema operativo de juguete en un solo archivo
+   HTML + CSS + JavaScript vanilla · sin dependencias · funciona offline
+   ===================================================================== */
+
+/* ---------- Variables de tema ---------- */
+:root{
+  --accent:#4f8cff;
+  --accent-soft:color-mix(in srgb,var(--accent) 16%,transparent);
+  --font:'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
+  --win-bg:#f4f6fb; --win-bg2:#ffffff; --text:#1d2330; --muted:#6b7385;
+  --border:rgba(0,0,0,.09); --glass:rgba(255,255,255,.72);
+  --shadow:0 22px 55px rgba(0,0,0,.30),0 3px 10px rgba(0,0,0,.14);
+  --tb:52px; /* alto de la barra de tareas */
+}
+body.dark{
+  --win-bg:#1e2230; --win-bg2:#2a2f42; --text:#eef1f8; --muted:#a0a9bf;
+  --border:rgba(255,255,255,.10); --glass:rgba(28,32,46,.74);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--font);color:var(--text);
+  user-select:none;-webkit-user-select:none;font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+input,textarea{font:inherit;color:inherit;user-select:text;-webkit-user-select:text}
+.hidden{display:none!important}
+
+/* ---------- Escritorio ---------- */
+#desktop{position:fixed;inset:0;background:linear-gradient(135deg,#5b8def,#8e54e9 50%,#f26fb5);
+  background-size:cover;transition:background .5s}
+#desktop::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 20% 15%,rgba(255,255,255,.18),transparent 45%),
+             radial-gradient(circle at 85% 90%,rgba(0,0,0,.22),transparent 50%)}
+.icons{position:absolute;z-index:1;top:12px;left:12px;bottom:calc(var(--tb) + 12px);
+  display:grid;grid-auto-flow:column;grid-template-rows:repeat(auto-fill,98px);
+  grid-auto-columns:94px;gap:4px;align-content:start}
+.dicon{width:90px;height:94px;border-radius:12px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:6px;color:#fff;font-size:12px;
+  text-shadow:0 1px 4px rgba(0,0,0,.65);text-align:center;border:1px solid transparent;background:none}
+.dicon:hover{background:rgba(255,255,255,.14)}
+.dicon.sel{background:rgba(255,255,255,.26);border-color:rgba(255,255,255,.45)}
+.tile{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:25px;
+  background:var(--g);box-shadow:0 6px 14px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.35)}
+#windows{position:absolute;inset:0;pointer-events:none;z-index:2}
+
+/* Widget de clima del escritorio */
+#wx-widget{position:absolute;z-index:1;top:16px;right:18px;display:flex;align-items:center;gap:12px;
+  padding:12px 18px;border-radius:18px;background:rgba(255,255,255,.18);backdrop-filter:blur(18px);
+  border:1px solid rgba(255,255,255,.3);color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.4);cursor:pointer}
+#wx-widget:hover{background:rgba(255,255,255,.26)}
+#wx-widget .wx-e{font-size:34px;animation:float 3s ease-in-out infinite}
+#wx-widget b{font-size:22px;display:block;line-height:1}
+#wx-widget small{opacity:.9}
+@keyframes float{50%{transform:translateY(-5px)}}
+
+/* ---------- Barra de tareas ---------- */
+#taskbar{position:fixed;left:0;right:0;bottom:0;height:var(--tb);z-index:9000;display:grid;
+  grid-template-columns:1fr auto 1fr;align-items:center;padding:0 10px;
+  background:var(--glass);backdrop-filter:blur(26px) saturate(1.7);border-top:1px solid var(--border)}
+.tb-center{display:flex;align-items:center;gap:4px}
+#tasks{display:flex;gap:4px}
+.tbtn,.task{width:42px;height:40px;border-radius:9px;border:none;background:none;display:grid;
+  place-items:center;font-size:20px;position:relative;transition:background .15s,transform .1s}
+.tbtn:hover,.task:hover{background:var(--accent-soft)}
+.tbtn:active,.task:active{transform:scale(.9)}
+.task::after{content:"";position:absolute;bottom:2px;left:50%;width:6px;height:3px;border-radius:3px;
+  background:var(--muted);transform:translateX(-50%);transition:width .2s,background .2s}
+.task.active{background:var(--accent-soft)}
+.task.active::after{width:16px;background:var(--accent)}
+.task.mini{opacity:.7}
+.tb-left{justify-self:start;display:flex;align-items:center;gap:8px;padding:4px 10px;border-radius:9px;cursor:pointer}
+.tb-left:hover{background:var(--accent-soft)}
+.tb-right{justify-self:end;display:flex;align-items:center;gap:10px;padding:2px 8px}
+#clock{text-align:right;line-height:1.2;font-size:12px;padding:4px 8px;border-radius:8px}
+#clock:hover{background:var(--accent-soft)}
+#clock b{font-size:13px;display:block}
+
+/* ---------- Menú de inicio ---------- */
+#start{position:fixed;z-index:9500;left:50%;bottom:calc(var(--tb) + 10px);width:min(560px,94vw);
+  height:min(540px,calc(100vh - var(--tb) - 30px));transform:translateX(-50%);display:flex;flex-direction:column;
+  background:var(--glass);backdrop-filter:blur(30px) saturate(1.8);border:1px solid var(--border);
+  border-radius:18px;box-shadow:var(--shadow);padding:20px;animation:rise .2s ease-out}
+@keyframes rise{from{opacity:0;transform:translate(-50%,24px)}}
+#s-search{width:100%;padding:11px 16px;border-radius:24px;border:1px solid var(--border);
+  background:var(--win-bg2);outline:none;font-size:14px}
+#s-search:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.s-title{margin:18px 4px 8px;font-weight:600;font-size:13px}
+#s-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;overflow:auto;flex:1;align-content:start}
+.s-app{background:none;border:none;border-radius:12px;padding:10px 4px;display:flex;flex-direction:column;
+  align-items:center;gap:7px;font-size:12px}
+.s-app:hover{background:var(--accent-soft)}
+.s-empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:30px}
+.s-foot{display:flex;align-items:center;justify-content:space-between;margin:12px -8px -8px;padding:12px 16px 4px;
+  border-top:1px solid var(--border)}
+.s-user{display:flex;align-items:center;gap:10px;font-weight:600}
+.s-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#c084fc);
+  display:grid;place-items:center;color:#fff}
+
+/* ---------- Ventanas ---------- */
+.window{position:absolute;display:flex;flex-direction:column;background:var(--win-bg);border-radius:12px;
+  box-shadow:var(--shadow);border:1px solid var(--border);overflow:hidden;pointer-events:auto;
+  transition:opacity .18s,transform .18s,visibility 0s;animation:pop .2s ease-out}
+@keyframes pop{from{opacity:0;transform:scale(.92)}}
+.window.minimized{opacity:0;transform:translateY(60px) scale(.85);pointer-events:none;visibility:hidden;
+  transition:opacity .18s,transform .18s,visibility 0s .18s}
+.window.closing{opacity:0;transform:scale(.92)}
+.window.maximized{left:0!important;top:0!important;width:100%!important;height:calc(100% - var(--tb))!important;border-radius:0}
+.window:not(.focused){box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.window:not(.focused) .titlebar{opacity:.72}
+.titlebar{height:38px;flex:none;display:flex;align-items:center;gap:8px;padding:0 0 0 12px;
+  background:var(--win-bg2);border-bottom:1px solid var(--border);touch-action:none}
+.t-icon{font-size:16px}
+.t-title{flex:1;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-btns{display:flex;height:100%}
+.t-btns button{width:44px;border:none;background:none;font-size:14px;display:grid;place-items:center}
+.t-btns button:hover{background:var(--accent-soft)}
+.t-btns .tb-close:hover{background:#e5484d;color:#fff}
+.win-body{flex:1;min-height:0;overflow:auto;position:relative;background:var(--win-bg)}
+.resizer{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:se-resize;z-index:5;touch-action:none}
+.window.maximized .resizer{display:none}
+
+/* ---------- Estilos comunes de apps ---------- */
+.btn{padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--win-bg2);color:var(--text)}
+.btn:hover{background:var(--accent-soft)}
+.btn.primary{background:var(--accent);color:#fff;border-color:transparent}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn.on{background:var(--accent);color:#fff;border-color:transparent}
+
+/* Calculadora */
+.calc{display:flex;flex-direction:column;height:100%;padding:12px;gap:6px}
+.calc-hist{height:18px;text-align:right;color:var(--muted);font-size:13px;padding:0 10px}
+.calc-disp{font-size:42px;text-align:right;padding:2px 10px 8px;overflow:hidden;font-weight:300;white-space:nowrap}
+.calc-keys{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.calc-keys button{border:none;border-radius:11px;background:var(--win-bg2);font-size:19px;
+  box-shadow:0 1px 3px rgba(0,0,0,.1);transition:transform .08s,filter .15s}
+.calc-keys button:hover{filter:brightness(.95)}
+.calc-keys button:active{transform:scale(.94)}
+.calc-keys .op{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.calc-keys .eq{background:var(--accent);color:#fff}
+
+/* Paint */
+.paint{display:flex;flex-direction:column;height:100%}
+.p-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 10px;background:var(--win-bg2);
+  border-bottom:1px solid var(--border)}
+.p-tools{display:flex;gap:6px}
+.p-colors{display:flex;gap:5px;align-items:center}
+.p-sw{width:22px;height:22px;border-radius:50%;border:2px solid var(--border);padding:0}
+.p-sw.on{outline:2px solid var(--accent);outline-offset:1px}
+.p-colors input{width:28px;height:26px;border:none;background:none;padding:0}
+.p-size{display:flex;align-items:center;gap:6px;font-size:12px}
+.p-size b{min-width:22px}
+.p-wrap{flex:1;overflow:auto;padding:10px;background:repeating-conic-gradient(#0000000a 0 25%,transparent 0 50%) 0 0/20px 20px}
+.p-wrap canvas{background:#fff;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.2);cursor:crosshair;touch-action:none;display:block}
+
+/* Bloc de notas */
+.np{display:flex;height:100%}
+.np-side{width:170px;flex:none;border-right:1px solid var(--border);background:var(--win-bg2);display:flex;flex-direction:column}
+.np-side h4{padding:10px 12px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.np-list{flex:1;overflow:auto}
+.np-item{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;font-size:13px;cursor:pointer;gap:4px}
+.np-item:hover{background:var(--accent-soft)}
+.np-item.on{background:var(--accent-soft);font-weight:600}
+.np-item small{display:block;color:var(--muted);font-weight:400}
+.np-item button{border:none;background:none;opacity:.5;font-size:13px}
+.np-item button:hover{opacity:1;color:#e5484d}
+.np-main{flex:1;display:flex;flex-direction:column;min-width:0}
+.np-bar{display:flex;gap:6px;padding:8px;border-bottom:1px solid var(--border);align-items:center}
+.np-bar input{flex:1;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--win-bg2);min-width:0}
+.np-main textarea{flex:1;border:none;outline:none;resize:none;padding:14px;background:var(--win-bg);line-height:1.55;font-size:14px}
+.np-status{padding:4px 12px;font-size:11px;color:var(--muted);border-top:1px solid var(--border);display:flex;justify-content:space-between}
+
+/* Explorador */
+.fx{display:flex;flex-direction:column;height:100%}
+.fx-bar{display:flex;gap:6px;padding:8px;background:var(--win-bg2);border-bottom:1px solid var(--border);align-items:center}
+.fx-path{flex:1;padding:6px 12px;border-radius:8px;border:1px solid var(--border);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-body{flex:1;display:flex;min-height:0}
+.fx-side{width:150px;flex:none;padding:8px;border-right:1px solid var(--border);background:var(--win-bg2);overflow:auto}
+.fx-side button{display:block;width:100%;text-align:left;border:none;background:none;padding:7px 10px;border-radius:8px;font-size:13px}
+.fx-side button:hover,.fx-side button.on{background:var(--accent-soft)}
+.fx-grid{flex:1;overflow:auto;padding:12px;display:grid;grid-template-columns:repeat(auto-fill,96px);grid-auto-rows:104px;gap:6px;align-content:start}
+.fx-item{border:1px solid transparent;border-radius:10px;background:none;display:flex;flex-direction:column;align-items:center;
+  justify-content:flex-start;gap:4px;padding:8px 4px;font-size:12px;text-align:center;word-break:break-word}
+.fx-item:hover{background:var(--accent-soft)}
+.fx-item.sel{background:var(--accent-soft);border-color:var(--accent)}
+.fx-ico{font-size:38px;line-height:44px;height:44px}
+.fx-ico img{width:60px;height:44px;object-fit:cover;border-radius:6px;display:block}
+.fx-status{padding:5px 12px;font-size:11px;color:var(--muted);border-top:1px solid var(--border)}
+.viewer-text{width:100%;height:100%;border:none;outline:none;resize:none;padding:16px;background:var(--win-bg);line-height:1.6}
+.viewer-img{display:grid;place-items:center;height:100%;background:#111}
+.viewer-img img{max-width:100%;max-height:100%}
+
+/* Reproductor de música */
+.mp{display:flex;flex-direction:column;height:100%;padding:14px;gap:10px;
+  background:linear-gradient(160deg,var(--win-bg),var(--accent-soft))}
+.mp-vis{width:100%;height:120px;border-radius:12px;background:#0d1020;display:block}
+.mp-now{text-align:center}
+.mp-now b{font-size:17px;display:block}
+.mp-now span{color:var(--muted);font-size:12px}
+.mp-prog{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+.mp-bar{flex:1;height:5px;border-radius:5px;background:var(--border);overflow:hidden}
+.mp-bar i{display:block;height:100%;width:0;background:var(--accent)}
+.mp-ctrl{display:flex;justify-content:center;align-items:center;gap:12px}
+.mp-ctrl button{width:42px;height:42px;border-radius:50%;border:none;background:var(--win-bg2);font-size:17px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.mp-ctrl .big{width:54px;height:54px;background:var(--accent);color:#fff;font-size:22px}
+.mp-vol{display:flex;gap:6px;align-items:center;justify-content:center;font-size:12px}
+.mp-list{flex:1;overflow:auto;border-radius:10px;background:var(--win-bg2)}
+.mp-row{display:flex;gap:10px;padding:9px 12px;align-items:center;cursor:pointer;border-bottom:1px solid var(--border)}
+.mp-row:hover{background:var(--accent-soft)}
+.mp-row.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+
+/* Juegos comunes */
+.game{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;height:100%;overflow:auto}
+.g-head{display:flex;gap:18px;align-items:center;font-size:14px}
+.g-stage{position:relative}
+.g-stage canvas{border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.3);display:block}
+.g-over{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:rgba(10,12,25,.72);
+  color:#fff;border-radius:10px;backdrop-filter:blur(3px)}
+.g-over h3{font-size:22px;margin-bottom:6px}
+.g-over p{margin-bottom:12px;opacity:.85;font-size:13px}
+.g-hint{font-size:12px;color:var(--muted);text-align:center}
+.tet{display:flex;gap:14px;align-items:flex-start;justify-content:center;padding:10px}
+.tet-side{display:flex;flex-direction:column;gap:10px;min-width:100px}
+.tet-side div{background:var(--win-bg2);padding:8px 12px;border-radius:10px;font-size:12px;color:var(--muted)}
+.tet-side b{display:block;font-size:20px;color:var(--text)}
+.tet-side canvas{background:#10142a;border-radius:8px;display:block;margin-top:6px}
+
+/* Buscaminas */
+.ms{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px}
+.ms-head{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:300px;padding:6px 10px;
+  background:var(--win-bg2);border-radius:10px}
+.ms-lcd{font:700 22px/1 ui-monospace,Consolas,monospace;color:#ff4d4d;background:#1a0b0b;padding:5px 9px;border-radius:6px;letter-spacing:2px}
+.ms-face{font-size:24px;width:42px;height:42px;border-radius:10px;border:1px solid var(--border);background:var(--win-bg)}
+.ms-grid{display:grid;grid-template-columns:repeat(9,32px);gap:2px;background:var(--border);padding:2px;border-radius:8px}
+.ms-c{width:32px;height:32px;border:none;border-radius:5px;background:linear-gradient(145deg,#8fa5d6,#6b82b8);color:#fff;
+  font:700 16px/1 var(--font);display:grid;place-items:center;padding:0}
+.ms-c:hover{filter:brightness(1.12)}
+.ms-c.open{background:var(--win-bg2);color:var(--text);cursor:default;filter:none}
+.ms-c.boom{background:#ef4444}
+.ms-foot{font-size:12px;color:var(--muted);text-align:center;display:flex;flex-direction:column;gap:4px}
+
+/* Memoria */
+.mem{display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px}
+.mem-grid{display:grid;grid-template-columns:repeat(4,76px);gap:8px}
+.mem-card{width:76px;height:86px;perspective:600px;border:none;background:none;padding:0}
+.mem-in{position:relative;width:100%;height:100%;transition:transform .4s;transform-style:preserve-3d}
+.mem-card.flip .mem-in,.mem-card.done .mem-in{transform:rotateY(180deg)}
+.mem-f,.mem-b{position:absolute;inset:0;border-radius:12px;display:grid;place-items:center;backface-visibility:hidden;
+  box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.mem-f{background:linear-gradient(135deg,var(--accent),#c084fc);color:#fff;font-size:26px}
+.mem-b{background:var(--win-bg2);transform:rotateY(180deg);font-size:38px}
+.mem-card.done .mem-b{background:#d1fae5}
+body.dark .mem-card.done .mem-b{background:#14532d}
+
+/* Terminal */
+.term{height:100%;display:flex;flex-direction:column;background:#0c0f1a;color:#d7e3ff;font:13px/1.5 ui-monospace,Consolas,'Courier New',monospace;padding:10px}
+.term-out{flex:1;overflow:auto;white-space:pre-wrap;word-break:break-word;user-select:text;-webkit-user-select:text}
+.term-in{display:flex;gap:8px}
+.term-in span{color:#5eead4}
+.term-in input{flex:1;background:none;border:none;outline:none;color:#fff;font:inherit}
+.t-ok{color:#86efac}.t-err{color:#fca5a5}.t-dim{color:#8b97b5}.t-acc{color:#7dd3fc}
+
+/* Configuración */
+.set{padding:18px;display:flex;flex-direction:column;gap:20px}
+.set h3{font-size:14px;margin-bottom:10px}
+.wall-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.wall{height:60px;border-radius:10px;border:3px solid transparent;position:relative;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.wall.on{border-color:var(--accent)}
+.wall span{position:absolute;bottom:3px;left:6px;font-size:10px;color:#fff;text-shadow:0 1px 3px #000}
+.seg{display:inline-flex;background:var(--win-bg2);border-radius:10px;padding:3px;border:1px solid var(--border)}
+.seg button{border:none;background:none;padding:7px 18px;border-radius:8px}
+.seg button.on{background:var(--accent);color:#fff}
+.acc-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.acc{width:30px;height:30px;border-radius:50%;border:3px solid transparent;padding:0}
+.acc.on{outline:2px solid var(--text);outline-offset:2px}
+.acc-row input{width:36px;height:30px;border:none;background:none;padding:0}
+
+/* Navegador */
+.br{display:flex;flex-direction:column;height:100%}
+.br-tabs{display:flex;gap:3px;padding:6px 6px 0;background:var(--win-bg2);overflow-x:auto}
+.br-tab{display:flex;align-items:center;gap:6px;padding:7px 8px 7px 12px;border-radius:9px 9px 0 0;background:var(--win-bg);
+  min-width:110px;max-width:170px;font-size:12px;border:none;opacity:.65}
+.br-tab.on{opacity:1;background:var(--win-bg)}
+.br-tab span{flex:1;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.br-tab i{font-style:normal;opacity:.6;padding:0 3px;border-radius:4px}
+.br-tab i:hover{background:var(--accent-soft);opacity:1}
+.br-plus{border:none;background:none;font-size:18px;padding:0 10px}
+.br-nav{display:flex;gap:6px;padding:7px 8px;align-items:center;border-bottom:1px solid var(--border)}
+.br-nav button{width:30px;height:30px;border-radius:8px;border:none;background:none;font-size:15px}
+.br-nav button:hover{background:var(--accent-soft)}
+.br-nav input{flex:1;padding:7px 14px;border-radius:18px;border:1px solid var(--border);background:var(--win-bg2);outline:none}
+.br-nav input:focus{border-color:var(--accent)}
+.br-load{height:3px;background:var(--accent);width:0;transition:width .3s}
+.br-view{flex:1;overflow:auto;background:#fff;color:#222;user-select:text;-webkit-user-select:text}
+.pg{max-width:680px;margin:0 auto;padding:26px 22px;font-size:15px;line-height:1.6}
+.pg h1{font-size:26px;margin-bottom:10px}.pg h2{font-size:18px;margin:16px 0 6px}
+.pg a{color:#2563eb;cursor:pointer;text-decoration:underline}
+.pg-home{text-align:center;padding-top:50px}
+.pg-logo{font-size:52px;font-weight:800;background:linear-gradient(90deg,#4f8cff,#ec4899,#f59e0b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pg-search{display:flex;gap:8px;max-width:440px;margin:20px auto}
+.pg-search input{flex:1;padding:11px 18px;border-radius:24px;border:1px solid #ccd;font-size:15px;outline:none;color:#222;background:#fff}
+.pg-search button{padding:0 18px;border-radius:24px;border:none;background:#4f8cff;color:#fff}
+.pg-links{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:26px}
+.pg-links a{background:#f1f4fb;padding:14px 18px;border-radius:14px;text-decoration:none;color:#222;display:block;min-width:100px}
+.pg-card{border:1px solid #e3e7f0;border-radius:12px;padding:14px;margin:10px 0}
+.pg-shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.pg-shop .pg-card{text-align:center;margin:0}
+.pg-shop .em{font-size:44px}
+.pg-shop button{margin-top:8px;padding:6px 14px;border-radius:8px;border:none;background:#4f8cff;color:#fff}
+
+/* Clima */
+.wx{display:flex;flex-direction:column;height:100%}
+.wx canvas{width:100%;display:block;flex:none}
+.wx-info{padding:14px 18px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.wx-top{display:flex;justify-content:space-between;align-items:flex-end}
+.wx-top .temp{font-size:52px;font-weight:300;line-height:1}
+.wx-cities{display:flex;gap:6px;flex-wrap:wrap}
+.wx-stats{display:flex;gap:10px}
+.wx-stats div{flex:1;background:var(--win-bg2);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--muted)}
+.wx-stats b{display:block;font-size:15px;color:var(--text)}
+.wx-days{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.wx-days div{background:var(--win-bg2);border-radius:12px;padding:10px 4px;text-align:center;font-size:12px}
+.wx-days span{display:block;font-size:24px;margin:4px 0}
+</style>
+</head>
+<body>
+
+<!-- ======================= ESTRUCTURA ======================= -->
+<div id="desktop">
+  <div class="icons" id="icons"></div>
+  <div id="wx-widget" title="Abrir Clima"></div>
+  <div id="windows"></div>
+</div>
+
+<!-- Menú de inicio -->
+<div id="start" class="hidden">
+  <input id="s-search" type="text" placeholder="🔍  Buscar aplicaciones…" autocomplete="off">
+  <div class="s-title">Aplicaciones</div>
+  <div id="s-grid"></div>
+  <div class="s-foot">
+    <div class="s-user"><div class="s-avatar">👤</div>Usuario</div>
+    <button class="btn" id="s-close-all" title="Cerrar todas las ventanas">⏻ Cerrar todo</button>
+  </div>
+</div>
+
+<!-- Barra de tareas -->
+<div id="taskbar">
+  <div class="tb-left" id="tb-wx" title="Clima"></div>
+  <div class="tb-center">
+    <button class="tbtn" id="start-btn" title="Inicio">
+      <svg width="20" height="20" viewBox="0 0 20 20"><g fill="var(--accent)"><rect x="1" y="1" width="8.4" height="8.4" rx="1.6"/><rect x="10.6" y="1" width="8.4" height="8.4" rx="1.6"/><rect x="1" y="10.6" width="8.4" height="8.4" rx="1.6"/><rect x="10.6" y="10.6" width="8.4" height="8.4" rx="1.6"/></g></svg>
+    </button>
+    <div id="tasks"></div>
+  </div>
+  <div class="tb-right"><span title="Sonido activado">🔊</span><div id="clock"></div></div>
+</div>
+
+<script>
+/* =====================================================================
+   1. UTILIDADES
+   ===================================================================== */
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = rand(0, i); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+
+/* =====================================================================
+   2. AUDIO (Web Audio API) · sonido de clic
+   ===================================================================== */
+let AC = null;
+function audio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (AC && AC.state === 'suspended') AC.resume();
+  return AC;
+}
+/** Sonido corto tipo "clic" de dos tonos */
+function beep(f1 = 660, f2 = 990, dur = 0.09, vol = 0.07) {
+  const ac = audio(); if (!ac) return;
+  const t = ac.currentTime;
+  [f1, f2].forEach((f, i) => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t + i * 0.05);
+    g.gain.exponentialRampToValueAtTime(vol, t + i * 0.05 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.05 + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t + i * 0.05); o.stop(t + i * 0.05 + dur + 0.02);
+  });
+}
+
+/* =====================================================================
+   3. AJUSTES DEL SISTEMA (tema, fondo, color)
+   ===================================================================== */
+const WALLS = [
+  { n: 'Aurora',     v: 'linear-gradient(135deg,#5b8def 0%,#8e54e9 50%,#f26fb5 100%)' },
+  { n: 'Océano',     v: 'linear-gradient(160deg,#0f2027,#2c5364 45%,#3ec6e0)' },
+  { n: 'Atardecer',  v: 'linear-gradient(160deg,#ff9966,#ff5e62 50%,#7b2ff7)' },
+  { n: 'Bosque',     v: 'linear-gradient(145deg,#134e5e,#2e8b57 55%,#a8e063)' },
+  { n: 'Medianoche', v: 'linear-gradient(160deg,#0b0f2a,#1b2559 50%,#4a2c8a)' },
+  { n: 'Chicle',     v: 'linear-gradient(135deg,#ff9a9e,#fad0c4 45%,#a18cd1)' },
+  { n: 'Cítrico',    v: 'linear-gradient(135deg,#f9d423,#ff4e50)' },
+  { n: 'Grafito',    v: 'linear-gradient(135deg,#232526,#414345)' },
+];
+const ACCENTS = ['#4f8cff', '#8b5cf6', '#ec4899', '#ef4444', '#f59e0b', '#10b981', '#06b6d4', '#64748b'];
+const SYS = { wall: 0, dark: false, accent: '#4f8cff' };
+try { Object.assign(SYS, JSON.parse(localStorage.getItem('webos-settings') || '{}')); } catch (e) {}
+function applyTheme() {
+  if (!WALLS[SYS.wall]) SYS.wall = 0;
+  $('#desktop').style.background = WALLS[SYS.wall].v;
+  document.body.classList.toggle('dark', !!SYS.dark);
+  document.documentElement.style.setProperty('--accent', SYS.accent);
+  try { localStorage.setItem('webos-settings', JSON.stringify(SYS)); } catch (e) {}
+}
+
+/* =====================================================================
+   4. GESTOR DE VENTANAS
+   ===================================================================== */
+const WM = { wins: new Map(), z: 10, focused: null, counter: 0 };
+
+/** Crea una ventana. app = {title, icon, w, h, init(body, win)} */
+function createWindow(app, appId, arg) {
+  beep();
+  const id = ++WM.counter;
+  const w = Math.min(app.w || 560, innerWidth - 16);
+  const h = Math.min(app.h || 400, innerHeight - 70);
+  const node = el('div', 'window');
+  node.innerHTML = `
+    <div class="titlebar">
+      <span class="t-icon">${app.icon}</span><span class="t-title"></span>
+      <div class="t-btns">
+        <button class="tb-min" title="Minimizar">&#8211;</button>
+        <button class="tb-max" title="Maximizar">&#9633;</button>
+        <button class="tb-close" title="Cerrar">&#10005;</button>
+      </div>
+    </div>
+    <div class="win-body"></div><div class="resizer"></div>`;
+  const off = (id % 8) * 28;
+  node.style.width = w + 'px'; node.style.height = h + 'px';
+  node.style.left = Math.max(0, Math.min(110 + off, innerWidth - w)) + 'px';
+  node.style.top  = Math.max(0, Math.min(36 + off, innerHeight - h - 60)) + 'px';
+  $('#windows').appendChild(node);
+
+  const win = { id, appId, node, title: app.title, icon: app.icon, minimized: false, maximized: false,
+                body: $('.win-body', node), arg, cleanups: [], onKey: null, api: null,
+                setTitle(t) { this.title = t; $('.t-title', node).textContent = t; renderTaskbar(); } };
+  $('.t-title', node).textContent = app.title;
+  WM.wins.set(id, win);
+
+  // Botones de la barra de título
+  $('.tb-min', node).onclick   = () => minimize(win);
+  $('.tb-max', node).onclick   = () => toggleMax(win);
+  $('.tb-close', node).onclick = () => closeWin(win);
+
+  // Traer al frente al hacer clic en cualquier parte de la ventana
+  node.addEventListener('pointerdown', () => { if (WM.focused !== win) focus(win); }, true);
+
+  // Arrastrar desde la barra de título
+  const tb = $('.titlebar', node);
+  tb.addEventListener('pointerdown', e => {
+    if (e.target.closest('button') || win.maximized) return;
+    const sx = e.clientX, sy = e.clientY, ox = node.offsetLeft, oy = node.offsetTop;
+    tb.setPointerCapture(e.pointerId);
+    const mv = ev => {
+      node.style.left = Math.min(Math.max(ox + ev.clientX - sx, 80 - node.offsetWidth), innerWidth - 80) + 'px';
+      node.style.top  = Math.max(0, Math.min(oy + ev.clientY - sy, innerHeight - 100)) + 'px';
+    };
+    const up = () => { tb.removeEventListener('pointermove', mv); tb.removeEventListener('pointerup', up); };
+    tb.addEventListener('pointermove', mv); tb.addEventListener('pointerup', up);
+  });
+  tb.addEventListener('dblclick', e => { if (!e.target.closest('button')) toggleMax(win); });
+
+  // Redimensionar desde la esquina
+  const rz = $('.resizer', node);
+  rz.addEventListener('pointerdown', e => {
+    e.stopPropagation(); focus(win);
+    const sx = e.clientX, sy = e.clientY, ow = node.offsetWidth, oh = node.offsetHeight;
+    rz.setPointerCapture(e.pointerId);
+    const mv = ev => {
+      node.style.width  = Math.max(280, ow + ev.clientX - sx) + 'px';
+      node.style.height = Math.max(180, oh + ev.clientY - sy) + 'px';
+    };
+    const up = () => { rz.removeEventListener('pointermove', mv); rz.removeEventListener('pointerup', up); };
+    rz.addEventListener('pointermove', mv); rz.addEventListener('pointerup', up);
+  });
+
+  app.init(win.body, win);
+  focus(win);
+  return win;
+}
+
+function focus(w) {
+  if (w.minimized) { w.minimized = false; w.node.classList.remove('minimized'); }
+  w.node.style.zIndex = ++WM.z;
+  WM.wins.forEach(o => o.node.classList.toggle('focused', o === w));
+  WM.focused = w;
+  renderTaskbar();
+}
+function minimize(w) {
+  w.minimized = true; w.node.classList.add('minimized');
+  if (WM.focused === w) {
+    const next = [...WM.wins.values()].filter(o => !o.minimized).sort((a, b) => b.node.style.zIndex - a.node.style.zIndex)[0];
+    WM.focused = next || null;
+    WM.wins.forEach(o => o.node.classList.toggle('focused', o === next));
+  }
+  renderTaskbar();
+}
+function toggleMax(w) {
+  w.maximized = !w.maximized;
+  w.node.classList.toggle('maximized', w.maximized);
+  $('.tb-max', w.node).innerHTML = w.maximized ? '&#10064;' : '&#9633;';
+}
+function closeWin(w) {
+  w.cleanups.forEach(fn => { try { fn(); } catch (e) {} });
+  w.node.classList.add('closing');
+  setTimeout(() => w.node.remove(), 160);
+  WM.wins.delete(w.id);
+  if (WM.focused === w) {
+    WM.focused = null;
+    const next = [...WM.wins.values()].filter(o => !o.minimized).sort((a, b) => b.node.style.zIndex - a.node.style.zIndex)[0];
+    if (next) focus(next);
+  }
+  renderTaskbar();
+}
+
+/** Dibuja los botones de apps abiertas en la barra de tareas */
+function renderTaskbar() {
+  const box = $('#tasks'); box.innerHTML = '';
+  WM.wins.forEach(w => {
+    const b = el('button', 'task' + (WM.focused === w && !w.minimized ? ' active' : '') + (w.minimized ? ' mini' : ''), w.icon);
+    b.title = w.title;
+    b.onclick = () => {
+      beep(520, 720, .05, .04);
+      if (w.minimized) focus(w);
+      else if (WM.focused === w) minimize(w);
+      else focus(w);
+    };
+    box.appendChild(b);
+  });
+}
+
+/** Abre una app (instancia única; si ya está abierta, la trae al frente) */
+function openApp(id, arg) {
+  const app = APPS[id]; if (!app) return;
+  const ex = [...WM.wins.values()].find(w => w.appId === id);
+  if (ex) { beep(); if (arg && ex.api && ex.api.open) ex.api.open(arg); focus(ex); return ex; }
+  return createWindow(app, id, arg);
+}
+
+/* Teclado: se envía a la ventana enfocada (si la app lo pide, p.ej. juegos) */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeStart();
+  if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+  const w = WM.focused;
+  if (w && !w.minimized && w.onKey && w.onKey(e)) e.preventDefault();
+});
+
+/* =====================================================================
+   5. DATOS: CLIMA FALSO (compartido por la app y los widgets)
+   ===================================================================== */
+const WEATHER = [
+  { city: 'Medellín',  cond: 'partly', e: '⛅', t: 24, hi: 27, lo: 17, hum: 68, wind: 9,  text: 'Parcialmente nublado', days: [['☀️',27,17],['⛅',26,17],['🌧️',23,16],['⛈️',22,16],['⛅',25,17]] },
+  { city: 'Madrid',    cond: 'sunny',  e: '☀️', t: 31, hi: 34, lo: 20, hum: 28, wind: 12, text: 'Soleado y despejado',  days: [['☀️',34,20],['☀️',35,21],['🌤️',33,20],['☀️',32,19],['☀️',31,19]] },
+  { city: 'Tokio',     cond: 'rain',   e: '🌧️', t: 18, hi: 20, lo: 14, hum: 85, wind: 15, text: 'Lluvia moderada',      days: [['🌧️',20,14],['🌧️',19,14],['⛅',21,15],['☀️',23,16],['🌤️',22,15]] },
+  { city: 'Reikiavik', cond: 'snow',   e: '❄️', t: -2, hi: 1,  lo: -6, hum: 78, wind: 22, text: 'Nevada ligera',        days: [['❄️',1,-6],['🌨️',0,-5],['☁️',2,-4],['❄️',-1,-7],['⛅',1,-5]] },
+];
+
+/* =====================================================================
+   6. REGISTRO DE APLICACIONES
+   ===================================================================== */
+const APPS = {
+  calc:     { title: 'Calculadora',       icon: '🧮', g: 'linear-gradient(135deg,#34d399,#059669)', w: 320, h: 470, kw: 'matematicas numeros sumar', init: initCalc },
+  paint:    { title: 'Paint',             icon: '🎨', g: 'linear-gradient(135deg,#f472b6,#f59e0b)', w: 760, h: 520, kw: 'dibujar pintar',            init: initPaint },
+  notepad:  { title: 'Bloc de notas',     icon: '📝', g: 'linear-gradient(135deg,#fde047,#f59e0b)', w: 600, h: 420, kw: 'texto escribir notas',      init: initNotepad },
+  files:    { title: 'Explorador',        icon: '📁', g: 'linear-gradient(135deg,#fbbf24,#d97706)', w: 640, h: 430, kw: 'archivos carpetas fotos',   init: initFiles },
+  music:    { title: 'Música',            icon: '🎵', g: 'linear-gradient(135deg,#a78bfa,#6d28d9)', w: 400, h: 560, kw: 'canciones reproductor',     init: initMusic },
+  snake:    { title: 'Snake',             icon: '🐍', g: 'linear-gradient(135deg,#4ade80,#15803d)', w: 440, h: 560, kw: 'juego serpiente',           init: initSnake },
+  tetris:   { title: 'Tetris',            icon: '🧱', g: 'linear-gradient(135deg,#60a5fa,#7c3aed)', w: 440, h: 590, kw: 'juego bloques',             init: initTetris },
+  mines:    { title: 'Buscaminas',        icon: '💣', g: 'linear-gradient(135deg,#94a3b8,#475569)', w: 360, h: 470, kw: 'juego minas banderas',      init: initMines },
+  memory:   { title: 'Memoria',           icon: '🃏', g: 'linear-gradient(135deg,#fb7185,#e11d48)', w: 400, h: 520, kw: 'juego parejas emojis',      init: initMemory },
+  terminal: { title: 'Terminal',          icon: '💻', g: 'linear-gradient(135deg,#334155,#0f172a)', w: 560, h: 360, kw: 'comandos consola',          init: initTerminal },
+  browser:  { title: 'Navegador',         icon: '🌐', g: 'linear-gradient(135deg,#38bdf8,#2563eb)', w: 760, h: 500, kw: 'internet web paginas',      init: initBrowser },
+  weather:  { title: 'Clima',             icon: '⛅', g: 'linear-gradient(135deg,#7dd3fc,#3b82f6)', w: 480, h: 560, kw: 'tiempo lluvia sol',         init: initWeather },
+  settings: { title: 'Configuración',     icon: '⚙️', g: 'linear-gradient(135deg,#a1a1aa,#52525b)', w: 560, h: 520, kw: 'fondo tema oscuro color',   init: initSettings },
+};
+const tile = a => `<div class="tile" style="--g:${a.g}">${a.icon}</div>`;
+
+/* =====================================================================
+   7. APP · CALCULADORA
+   ===================================================================== */
+function initCalc(body, win) {
+  body.innerHTML = `<div class="calc"><div class="calc-hist"></div><div class="calc-disp">0</div><div class="calc-keys"></div></div>`;
+  const disp = $('.calc-disp', body), histEl = $('.calc-hist', body), keysEl = $('.calc-keys', body);
+  const keys = ['C','⌫','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','±','0','.','='];
+  let cur = '0', prev = null, op = null, fresh = false, hist = '';
+
+  const calc = (a, b, o) => { a = +a; b = +b; return o === '+' ? a + b : o === '−' ? a - b : o === '×' ? a * b : (b === 0 ? NaN : a / b); };
+  const evalPending = () => { const r = calc(prev, cur, op); cur = isFinite(r) ? String(parseFloat(r.toPrecision(12))) : 'Error'; };
+  const update = () => { disp.textContent = cur; disp.style.fontSize = cur.length > 11 ? '26px' : cur.length > 8 ? '34px' : '42px'; histEl.textContent = hist; };
+
+  function press(k) {
+    if (/^\d$/.test(k)) {
+      if (fresh || cur === '0' || cur === 'Error') { cur = k; fresh = false; }
+      else if (cur.replace(/[-.]/g, '').length < 14) cur += k;
+    } else if (k === '.') {
+      if (fresh || cur === 'Error') { cur = '0.'; fresh = false; } else if (!cur.includes('.')) cur += '.';
+    } else if (k === 'C') { cur = '0'; prev = null; op = null; hist = ''; fresh = false; }
+    else if (k === '⌫') { cur = (cur.length > 1 && cur !== 'Error') ? cur.slice(0, -1) : '0'; if (cur === '-') cur = '0'; }
+    else if (k === '±') { if (cur !== '0' && cur !== 'Error') cur = cur[0] === '-' ? cur.slice(1) : '-' + cur; }
+    else if (k === '%') { if (cur !== 'Error') cur = String(parseFloat((+cur / 100).toPrecision(12))); }
+    else if ('+−×÷'.includes(k)) {
+      if (cur === 'Error') return;
+      if (op && !fresh) evalPending();
+      prev = cur; op = k; fresh = true; hist = prev + ' ' + op;
+    } else if (k === '=') {
+      if (op && prev !== null) { const a = prev, o = op, b = cur; evalPending(); hist = `${a} ${o} ${b} =`; op = null; prev = null; fresh = true; }
+    }
+    update();
+  }
+  keys.forEach(k => {
+    const b = el('button', '+−×÷'.includes(k) ? 'op' : k === '=' ? 'eq' : '', k);
+    b.onclick = () => { beep(800, 1000, .04, .035); press(k); };
+    keysEl.appendChild(b);
+  });
+  // Soporte de teclado
+  win.onKey = e => {
+    const map = { '*': '×', '/': '÷', '-': '−', Enter: '=', Backspace: '⌫', Escape: 'C', ',': '.' };
+    const k = map[e.key] || e.key;
+    if (/^[\d.+=%]$/.test(k) || '×÷−⌫C'.includes(k) && k.length === 1) { press(k); return true; }
+    return false;
+  };
+}
+
+/* =====================================================================
+   8. APP · PAINT
+   ===================================================================== */
+function initPaint(body, win) {
+  body.innerHTML = `<div class="paint">
+    <div class="p-bar">
+      <div class="p-tools"><button class="btn on" data-t="pen">✏️ Pincel</button><button class="btn" data-t="eraser">🧽 Borrador</button>
+        <button class="btn" data-a="clear">🗑️ Limpiar</button><button class="btn" data-a="save">💾 PNG</button></div>
+      <div class="p-colors"></div>
+      <label class="p-size">Grosor <input type="range" min="1" max="48" value="6"><b>6</b></label>
+    </div>
+    <div class="p-wrap"><canvas width="900" height="560"></canvas></div></div>`;
+  const cv = $('canvas', body), ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  let color = '#000000', size = 6, tool = 'pen', drawing = false, last = null;
+
+  // Paleta de colores
+  const pal = $('.p-colors', body);
+  ['#000000','#ffffff','#ef4444','#f97316','#facc15','#22c55e','#06b6d4','#3b82f6','#8b5cf6','#ec4899','#92400e','#6b7280'].forEach((c, i) => {
+    const b = el('button', 'p-sw' + (i === 0 ? ' on' : '')); b.style.background = c;
+    b.onclick = () => { color = c; tool = 'pen'; sync(); $$('.p-sw', pal).forEach(x => x.classList.toggle('on', x === b)); };
+    pal.appendChild(b);
+  });
+  const picker = el('input'); picker.type = 'color'; picker.title = 'Color personalizado';
+  picker.oninput = () => { color = picker.value; tool = 'pen'; sync(); $$('.p-sw', pal).forEach(x => x.classList.remove('on')); };
+  pal.appendChild(picker);
+
+  const range = $('input[type=range]', body), lbl = $('.p-size b', body);
+  range.oninput = () => { size = +range.value; lbl.textContent = size; };
+  function sync() { $$('[data-t]', body).forEach(b => b.classList.toggle('on', b.dataset.t === tool)); }
+  $$('[data-t]', body).forEach(b => b.onclick = () => { tool = b.dataset.t; sync(); });
+  $$('[data-a]', body).forEach(b => b.onclick = () => {
+    if (b.dataset.a === 'clear') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); }
+    else { const a = el('a'); a.href = cv.toDataURL('image/png'); a.download = 'dibujo.png'; a.click(); }
+  });
+
+  const pos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; };
+  const stroke = (a, b) => {
+    ctx.strokeStyle = ctx.fillStyle = tool === 'eraser' ? '#fff' : color; ctx.lineWidth = size;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.beginPath(); ctx.arc(b.x, b.y, size / 2, 0, 7); ctx.fill();
+  };
+  cv.addEventListener('pointerdown', e => { drawing = true; cv.setPointerCapture(e.pointerId); last = pos(e); stroke(last, last); });
+  cv.addEventListener('pointermove', e => { if (!drawing) return; const p = pos(e); stroke(last, p); last = p; });
+  ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => drawing = false));
+}
+
+/* =====================================================================
+   9. APP · BLOC DE NOTAS (las notas se guardan durante la sesión)
+   ===================================================================== */
+const NOTES = [];  // memoria de la sesión: {id, title, text, time}
+function initNotepad(body, win) {
+  body.innerHTML = `<div class="np">
+    <div class="np-side"><h4>Notas guardadas</h4><div class="np-list"></div></div>
+    <div class="np-main">
+      <div class="np-bar"><button class="btn" id="n-new">➕ Nueva</button><input id="n-title" placeholder="Título de la nota"><button class="btn primary" id="n-save">💾 Guardar</button></div>
+      <textarea placeholder="Escribe aquí tus ideas…"></textarea>
+      <div class="np-status"><span id="n-count">0 caracteres</span><span id="n-msg"></span></div>
+    </div></div>`;
+  const list = $('.np-list', body), ta = $('textarea', body), title = $('#n-title', body), msg = $('#n-msg', body);
+  let curId = null;
+
+  const count = () => $('#n-count', body).textContent = `${ta.value.length} caracteres · ${ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0} palabras`;
+  function renderList() {
+    list.innerHTML = '';
+    if (!NOTES.length) list.innerHTML = '<p style="padding:12px;font-size:12px;color:var(--muted)">Aún no hay notas guardadas.</p>';
+    NOTES.forEach(n => {
+      const row = el('div', 'np-item' + (n.id === curId ? ' on' : ''), `<div>${esc(n.title)}<small>${n.time}</small></div><button title="Eliminar">✕</button>`);
+      row.onclick = e => {
+        if (e.target.tagName === 'BUTTON') { NOTES.splice(NOTES.indexOf(n), 1); if (curId === n.id) newNote(); renderList(); return; }
+        curId = n.id; title.value = n.title; ta.value = n.text; count(); renderList();
+      };
+      list.appendChild(row);
+    });
+  }
+  function newNote() { curId = null; title.value = ''; ta.value = ''; count(); renderList(); ta.focus(); }
+  function save() {
+    const t = title.value.trim() || ta.value.trim().split('\n')[0].slice(0, 28) || 'Sin título';
+    const time = new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+    let n = NOTES.find(x => x.id === curId);
+    if (n) { n.title = t; n.text = ta.value; n.time = time; }
+    else { n = { id: Date.now(), title: t, text: ta.value, time }; NOTES.push(n); curId = n.id; }
+    title.value = t; renderList(); msg.textContent = 'Guardado ✓';
+    setTimeout(() => msg.textContent = '', 1800);
+  }
+  ta.oninput = count;
+  $('#n-new', body).onclick = newNote; $('#n-save', body).onclick = save;
+  ta.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });
+  renderList();
+}
+
+/* =====================================================================
+   10. APP · EXPLORADOR DE ARCHIVOS (sistema de archivos falso)
+   ===================================================================== */
+const svgURI = s => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+const IMGS = {
+  atardecer: svgURI(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1055"/><stop offset=".55" stop-color="#ff5e62"/><stop offset="1" stop-color="#ffd27f"/></linearGradient></defs><rect width="800" height="500" fill="url(#g)"/><circle cx="400" cy="310" r="75" fill="#fff3c4"/><path d="M0 360Q200 300 400 350T800 340V500H0Z" fill="#3a1c5a"/><path d="M0 425Q250 375 500 425T800 410V500H0Z" fill="#1d0f33"/></svg>`),
+  montanas: svgURI(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1026"/><stop offset="1" stop-color="#3b4a8a"/></linearGradient></defs><rect width="800" height="500" fill="url(#g)"/><g fill="#fff"><circle cx="90" cy="70" r="2"/><circle cx="250" cy="40" r="2"/><circle cx="420" cy="90" r="2.4"/><circle cx="560" cy="50" r="2"/><circle cx="700" cy="110" r="2"/><circle cx="160" cy="150" r="1.6"/></g><circle cx="620" cy="110" r="34" fill="#f5f0d0"/><path d="M0 400L170 210L290 340L430 160L600 360L700 250L800 380V500H0Z" fill="#26325f"/><path d="M0 460L140 330L260 430L420 300L560 440L720 340L800 430V500H0Z" fill="#141c3d"/></svg>`),
+  oceano: svgURI(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dd3fc"/><stop offset="1" stop-color="#e0f2fe"/></linearGradient><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0ea5e9"/><stop offset="1" stop-color="#0c4a6e"/></linearGradient></defs><rect width="800" height="500" fill="url(#s)"/><circle cx="640" cy="120" r="50" fill="#fde68a"/><rect y="260" width="800" height="240" fill="url(#w)"/><path d="M0 300Q100 280 200 300T400 300T600 300T800 300" stroke="#bae6fd" stroke-width="3" fill="none"/><path d="M0 360Q100 340 200 360T400 360T600 360T800 360" stroke="#7dd3fc" stroke-width="3" fill="none"/><path d="M300 260L340 180L380 260Z" fill="#fff"/><rect x="336" y="258" width="8" height="30" fill="#6b4f2a"/></svg>`),
+  ciudad: svgURI(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset="1" stop-color="#c026d3"/></linearGradient></defs><rect width="800" height="500" fill="url(#g)"/><g fill="#0f0a2a"><rect x="30" y="250" width="90" height="250"/><rect x="130" y="180" width="70" height="320"/><rect x="210" y="280" width="100" height="220"/><rect x="320" y="140" width="80" height="360"/><rect x="410" y="230" width="100" height="270"/><rect x="520" y="170" width="70" height="330"/><rect x="600" y="260" width="90" height="240"/><rect x="700" y="200" width="80" height="300"/></g><g fill="#fde047" opacity=".85"><rect x="45" y="270" width="10" height="14"/><rect x="75" y="300" width="10" height="14"/><rect x="145" y="210" width="10" height="14"/><rect x="170" y="250" width="10" height="14"/><rect x="335" y="170" width="10" height="14"/><rect x="365" y="220" width="10" height="14"/><rect x="430" y="260" width="10" height="14"/><rect x="535" y="200" width="10" height="14"/><rect x="620" y="290" width="10" height="14"/><rect x="720" y="240" width="10" height="14"/></g></svg>`),
+};
+const FS = { type: 'dir', name: 'Este equipo', children: [
+  { type: 'dir', name: 'Documentos', children: [
+    { type: 'doc', name: 'Bienvenida.txt', content: '¡Hola! 👋\n\nBienvenido a WebOS, un sistema operativo de juguete hecho con HTML, CSS y JavaScript en un solo archivo.\n\nPrueba las apps del menú de inicio: hay juegos, un paint, una terminal y mucho más.\n\nDisfruta. 🚀' },
+    { type: 'doc', name: 'Lista de compras.txt', content: 'Lista de compras\n----------------\n- Pan\n- Leche\n- Huevos\n- Café\n- Frutas (mango, fresas)\n- Chocolate' },
+    { type: 'doc', name: 'Receta de arepas.txt', content: 'Arepas rápidas\n\n1. Mezcla 2 tazas de harina de maíz precocida con 2 de agua tibia y sal.\n2. Amasa hasta que esté suave y deja reposar 5 min.\n3. Forma discos y cocina 5 min por lado en sartén caliente.\n4. Rellena con queso. ¡Listo!' },
+    { type: 'doc', name: 'Ideas de proyecto.txt', content: 'Ideas para programar\n\n* Un juego de plataformas\n* Un reproductor de música web\n* Un sistema operativo en un solo HTML (¡hecho!)\n* Una app de clima animada' },
+  ] },
+  { type: 'dir', name: 'Imágenes', children: [
+    { type: 'img', name: 'Atardecer.svg', src: IMGS.atardecer }, { type: 'img', name: 'Montañas.svg', src: IMGS.montanas },
+    { type: 'img', name: 'Océano.svg', src: IMGS.oceano },       { type: 'img', name: 'Ciudad.svg', src: IMGS.ciudad },
+  ] },
+  { type: 'dir', name: 'Música', children: [
+    { type: 'audio', name: 'Amanecer Digital.mp3', song: 0 }, { type: 'audio', name: 'Noche Neón.mp3', song: 1 }, { type: 'audio', name: 'Brisa Lofi.mp3', song: 2 },
+  ] },
+  { type: 'dir', name: 'Escritorio', children: [
+    { type: 'doc', name: 'Pendientes.txt', content: 'Pendientes de hoy\n\n[x] Abrir WebOS\n[ ] Ganar en Buscaminas\n[ ] Batir mi récord en Snake\n[ ] Dibujar algo bonito' },
+    { type: 'dir', name: 'Proyectos', children: [ { type: 'doc', name: 'LEEME.txt', content: 'Carpeta de proyectos.\nPor ahora está vacía… ¡pero llena de potencial!' } ] },
+  ] },
+] };
+
+function initFiles(body, win) {
+  body.innerHTML = `<div class="fx"><div class="fx-bar"><button class="btn" id="f-back">⬅</button><button class="btn" id="f-up">⬆</button><div class="fx-path"></div></div>
+    <div class="fx-body"><div class="fx-side"></div><div class="fx-grid"></div></div><div class="fx-status"></div></div>`;
+  let stack = [FS], hist = [];
+  const grid = $('.fx-grid', body), pathEl = $('.fx-path', body), status = $('.fx-status', body), side = $('.fx-side', body);
+  const ICON = { dir: '📁', doc: '📄', audio: '🎵', img: '🖼️' };
+
+  function go(newStack) { hist.push(stack); stack = newStack; render(); }
+  function render() {
+    const dir = stack[stack.length - 1];
+    pathEl.textContent = stack.map(d => d.name).join('  ›  ');
+    status.textContent = dir.children.length + ' elemento(s)';
+    grid.innerHTML = '';
+    if (!dir.children.length) grid.innerHTML = '<p style="grid-column:1/-1;color:var(--muted)">Esta carpeta está vacía.</p>';
+    dir.children.forEach(it => {
+      const ico = it.type === 'img' ? `<div class="fx-ico"><img src="${it.src}" alt=""></div>` : `<div class="fx-ico">${ICON[it.type]}</div>`;
+      const b = el('button', 'fx-item', `${ico}<span>${esc(it.name)}</span>`);
+      b.onclick = () => { $$('.fx-item', grid).forEach(x => x.classList.remove('sel')); b.classList.add('sel'); status.textContent = it.name + ' · doble clic para abrir'; };
+      b.ondblclick = () => open(it);
+      grid.appendChild(b);
+    });
+    // Barra lateral
+    side.innerHTML = '';
+    const home = el('button', stack.length === 1 ? 'on' : '', '🖥️ Este equipo'); home.onclick = () => go([FS]); side.appendChild(home);
+    FS.children.forEach(d => { const b = el('button', stack[1] === d ? 'on' : '', `${ICON.dir} ${d.name}`); b.onclick = () => go([FS, d]); side.appendChild(b); });
+  }
+  function open(it) {
+    if (it.type === 'dir') return go([...stack, it]);
+    if (it.type === 'audio') return openApp('music', { track: it.song });
+    if (it.type === 'doc') return createWindow({ title: it.name, icon: '📄', w: 460, h: 340, init(b) {
+      b.innerHTML = '<textarea class="viewer-text" readonly></textarea>'; $('textarea', b).value = it.content; } }, 'viewer');
+    if (it.type === 'img') return createWindow({ title: it.name, icon: '🖼️', w: 620, h: 420, init(b) {
+      b.innerHTML = `<div class="viewer-img"><img src="${it.src}" alt=""></div>`; } }, 'viewer');
+  }
+  $('#f-back', body).onclick = () => { if (hist.length) { stack = hist.pop(); render(); } };
+  $('#f-up', body).onclick = () => { if (stack.length > 1) go(stack.slice(0, -1)); };
+  render();
+}
+
+/* =====================================================================
+   11. APP · REPRODUCTOR DE MÚSICA (Web Audio API + visualizador)
+   ===================================================================== */
+// Canciones generadas con osciladores: acordes, arpegio, bajo, batería y melodía (8 pasos por compás)
+const SONGS = [
+  { name: 'Amanecer Digital', artist: 'Synth Pilot', bpm: 118, wave: 'triangle', vol: .20, cut: 0, arp: [0,1,2,3,2,1,2,1],
+    chords: [['C4','E4','G4','C5'],['B3','D4','G4','B4'],['A3','C4','E4','A4'],['A3','C4','F4','A4']],
+    bass: ['C2','G2','A2','F2'], bassSteps: [0,4], bassWave: 'sine', drums: 'pop',
+    mel: ['E5','.','G5','.','E5','.','D5','.', 'D5','.','G5','.','B4','.','D5','.', 'C5','.','E5','.','A4','.','C5','.', 'A4','.','C5','.','F5','.','E5','.'], melWave: 'sine', melVol: .16 },
+  { name: 'Noche Neón', artist: 'Retro Wave', bpm: 104, wave: 'sawtooth', vol: .09, cut: 1500, arp: [0,-1,2,-1,1,-1,3,2],
+    chords: [['A3','C4','E4','A4'],['F3','A3','C4','F4'],['C4','E4','G4','C5'],['G3','B3','D4','G4']],
+    bass: ['A1','F1','C2','G1'], bassSteps: [0,2,4,6], bassWave: 'sawtooth', drums: 'four',
+    mel: ['E5','.','.','C5','D5','.','E5','.', 'C5','.','.','A4','C5','.','F5','.', 'G5','.','.','E5','D5','.','C5','.', 'D5','.','B4','.','D5','.','.','.'], melWave: 'square', melVol: .07 },
+  { name: 'Brisa Lofi', artist: 'Chill Beats', bpm: 78, wave: 'sine', vol: .20, cut: 0, arp: [-1,2,-1,1,-1,3,-1,2], pad: true,
+    chords: [['D4','F#4','A4','C#5'],['B3','D4','F#4','A4'],['G3','B3','D4','F#4'],['A3','C#4','E4','G4']],
+    bass: ['D2','B1','G1','A1'], bassSteps: [0,5], bassWave: 'sine', drums: 'lofi',
+    mel: ['F#5','.','.','A5','.','F#5','.','.', 'D5','.','F#5','.','.','D5','.','.', 'B4','.','D5','.','.','F#5','.','.', 'E5','.','.','C#5','.','E5','.','.'], melWave: 'triangle', melVol: .14 },
+];
+const noteFreq = n => {
+  const m = n.match(/^([A-G])(#|b)?(\d)$/);
+  const semi = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+  return 440 * Math.pow(2, (12 * (+m[3] + 1) + semi - 69) / 12);
+};
+
+function initMusic(body, win) {
+  const ac = audio();
+  if (!ac) { body.innerHTML = '<p style="padding:20px">Tu navegador no soporta Web Audio API.</p>'; return; }
+  body.innerHTML = `<div class="mp"><canvas class="mp-vis" width="400" height="120"></canvas>
+    <div class="mp-now"><b id="m-name"></b><span id="m-art"></span></div>
+    <div class="mp-prog"><span id="m-cur">0:00</span><div class="mp-bar"><i></i></div><span id="m-tot">0:00</span></div>
+    <div class="mp-ctrl"><button id="m-prev">⏮</button><button id="m-play" class="big">▶</button><button id="m-next">⏭</button></div>
+    <div class="mp-vol">🔈 <input id="m-vol" type="range" min="0" max="100" value="70"> 🔊</div>
+    <div class="mp-list"></div></div>`;
+
+  // Cadena de audio: master → analizador → salida
+  const master = ac.createGain(); master.gain.value = .7;
+  const an = ac.createAnalyser(); an.fftSize = 128; an.smoothingTimeConstant = .82;
+  master.connect(an); an.connect(ac.destination);
+  const nb = ac.createBuffer(1, ac.sampleRate * .3, ac.sampleRate); nb.getChannelData(0).forEach((_, i, a) => a[i] = Math.random() * 2 - 1);
+
+  const TOTAL = 128;                       // pasos por canción (4 repeticiones de 4 compases)
+  let cur = 0, step = 0, playing = false, timer = null, nextT = 0, raf = 0;
+
+  /* --- Sintetizadores básicos --- */
+  function tone(f, t, d, type, v, cut) {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
+    if (cut) { const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = cut; o.connect(fl); fl.connect(g); } else o.connect(g);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    g.connect(master); o.start(t); o.stop(t + d + .05);
+  }
+  function kick(t) {
+    const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + .15);
+    g.gain.setValueAtTime(.8, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); o.connect(g); g.connect(master); o.start(t); o.stop(t + .25);
+  }
+  function noise(t, type, freq, v, d) {
+    const s = ac.createBufferSource(); s.buffer = nb; const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+    const g = ac.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+    s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + d + .02);
+  }
+
+  /* --- Secuenciador: programa cada paso (corchea) un poco antes de que suene --- */
+  function schedule(s, t) {
+    const sg = SONGS[cur], sd = 60 / sg.bpm / 2, bar = Math.floor(s / 8) % 4, k = s % 8, ch = sg.chords[bar];
+    if (sg.pad && k === 0) ch.forEach(n => tone(noteFreq(n), t, sd * 7, 'triangle', .05));
+    if (sg.arp[k] >= 0) tone(noteFreq(ch[sg.arp[k]]), t, sd * 1.7, sg.wave, sg.vol, sg.cut);
+    if (sg.bassSteps.includes(k)) tone(noteFreq(sg.bass[bar]), t, sd * 1.9, sg.bassWave, .3, 600);
+    const m = sg.mel[s % 32]; if (m !== '.') tone(noteFreq(m), t, sd * 2.2, sg.melWave, sg.melVol, 3000);
+    if (sg.drums === 'pop')  { if (k === 0 || k === 4) kick(t); if (k % 2 === 1) noise(t, 'highpass', 7000, .12, .05); if (k === 2 || k === 6) noise(t, 'bandpass', 1800, .25, .1); }
+    if (sg.drums === 'four') { if (k === 0 || k === 4) kick(t); if (k === 2 || k === 6) noise(t, 'bandpass', 1800, .3, .12); noise(t, 'highpass', 8000, .06, .04); }
+    if (sg.drums === 'lofi') { if (k === 0 || k === 5) kick(t); if (k === 4) noise(t, 'bandpass', 1500, .18, .14); if (k % 2 === 0) noise(t, 'highpass', 6000, .05, .05); }
+  }
+  function pump() {
+    const sd = 60 / SONGS[cur].bpm / 2;
+    while (nextT < ac.currentTime + .15) { schedule(step, nextT); nextT += sd; step++; }
+    if (step >= TOTAL + 2) next();                      // fin de la canción → siguiente
+  }
+  function play() { ac.resume(); playing = true; nextT = ac.currentTime + .06; timer = setInterval(pump, 30); ui(); }
+  function pause() { playing = false; clearInterval(timer); ui(); }
+  function load(i, auto = true) { clearInterval(timer); cur = (i + SONGS.length) % SONGS.length; step = 0; playing = false; ui(); if (auto) play(); }
+  function next() { load(cur + 1); }
+
+  /* --- Interfaz --- */
+  const fmt = s => `${Math.floor(s / 60)}:${pad(Math.floor(s % 60))}`;
+  function ui() {
+    const sg = SONGS[cur], sd = 60 / sg.bpm / 2;
+    $('#m-name', body).textContent = sg.name; $('#m-art', body).textContent = sg.artist;
+    $('#m-play', body).textContent = playing ? '⏸' : '▶'; $('#m-tot', body).textContent = fmt(TOTAL * sd);
+    $$('.mp-row', body).forEach((r, i) => r.classList.toggle('on', i === cur));
+  }
+  const list = $('.mp-list', body);
+  SONGS.forEach((s, i) => { const r = el('div', 'mp-row', `<span>🎵</span><span style="flex:1">${s.name}</span><small>${s.artist}</small>`); r.onclick = () => load(i); list.appendChild(r); });
+  $('#m-play', body).onclick = () => playing ? pause() : play();
+  $('#m-prev', body).onclick = () => load(cur - 1); $('#m-next', body).onclick = next;
+  $('#m-vol', body).oninput = e => master.gain.value = e.target.value / 100;
+  $('.mp-bar', body).onclick = e => { const r = e.currentTarget.getBoundingClientRect(); step = Math.floor((e.clientX - r.left) / r.width * TOTAL); nextT = ac.currentTime + .06; };
+
+  /* --- Visualizador de barras --- */
+  const cv = $('.mp-vis', body), cx = cv.getContext('2d'), data = new Uint8Array(an.frequencyBinCount);
+  function draw() {
+    raf = requestAnimationFrame(draw);
+    an.getByteFrequencyData(data);
+    cx.fillStyle = '#0d1020'; cx.fillRect(0, 0, cv.width, cv.height);
+    const n = 32, bw = cv.width / n, grad = cx.createLinearGradient(0, cv.height, 0, 0);
+    grad.addColorStop(0, '#22d3ee'); grad.addColorStop(.6, '#a78bfa'); grad.addColorStop(1, '#f472b6'); cx.fillStyle = grad;
+    for (let i = 0; i < n; i++) { const h = Math.max(3, data[i] / 255 * cv.height * .95); cx.beginPath(); cx.roundRect(i * bw + 2, cv.height - h, bw - 4, h, 3); cx.fill(); }
+    if (playing) { const sd = 60 / SONGS[cur].bpm / 2, el_ = Math.max(0, step - 3) * sd;
+      $('#m-cur', body).textContent = fmt(el_); $('.mp-bar i', body).style.width = Math.min(100, step / TOTAL * 100) + '%'; }
+  }
+  draw();
+
+  win.api = { open: a => { if (a && a.track != null) load(a.track); } };
+  win.cleanups.push(() => { clearInterval(timer); cancelAnimationFrame(raf); try { master.disconnect(); an.disconnect(); } catch (e) {} });
+  load(win.arg && win.arg.track != null ? win.arg.track : 0, !!win.arg);   // desde el Explorador arranca solo
+}
+
+/* =====================================================================
+   12. APP · SNAKE
+   ===================================================================== */
+function initSnake(body, win) {
+  const N = 20, S = 20;
+  body.innerHTML = `<div class="game"><div class="g-head"><span>Puntos: <b id="sc">0</b></span><span>Récord: <b id="hs">0</b></span><button class="btn" id="rs">Reiniciar</button></div>
+    <div class="g-stage"><canvas width="400" height="400"></canvas><div class="g-over"><div><h3>Snake 🐍</h3><p>Usa las flechas ⬅⬆⬇➡ para moverte.<br>Espacio = pausa</p><button class="btn primary">Jugar</button></div></div></div>
+    <p class="g-hint">Come las manzanas 🍎 y evita chocar con las paredes y contigo mismo.</p></div>`;
+  const cv = $('canvas', body), cx = cv.getContext('2d'), ov = $('.g-over', body);
+  let snake, dir, nd, food, score, best = 0, running = false, paused = false, timer;
+
+  function reset() { snake = [{x:10,y:10},{x:9,y:10},{x:8,y:10}]; dir = nd = {x:1,y:0}; score = 0; placeFood(); $('#sc', body).textContent = 0; draw(); }
+  function placeFood() { do food = { x: rand(0, N - 1), y: rand(0, N - 1) }; while (snake.some(s => s.x === food.x && s.y === food.y)); }
+  function start() { reset(); running = true; paused = false; ov.classList.add('hidden'); loop(); }
+  function loop() { clearTimeout(timer); timer = setTimeout(() => { tick(); if (running) loop(); }, Math.max(60, 130 - Math.floor(score / 50) * 8)); }
+  function tick() {
+    if (paused || win.minimized) return;
+    dir = nd; const h = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+    if (h.x < 0 || h.y < 0 || h.x >= N || h.y >= N || snake.some(s => s.x === h.x && s.y === h.y)) return gameOver();
+    snake.unshift(h);
+    if (h.x === food.x && h.y === food.y) { score += 10; $('#sc', body).textContent = score; beep(880, 1320, .06, .05); placeFood(); } else snake.pop();
+    draw();
+  }
+  function gameOver() {
+    running = false; best = Math.max(best, score); $('#hs', body).textContent = best; beep(200, 120, .25, .1);
+    $('h3', ov).textContent = '¡Fin del juego!'; $('p', ov).innerHTML = `Puntaje: <b>${score}</b>`; $('button', ov).textContent = 'Jugar de nuevo'; ov.classList.remove('hidden');
+  }
+  function draw() {
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { cx.fillStyle = (x + y) % 2 ? '#1b2a3a' : '#1f3042'; cx.fillRect(x * S, y * S, S, S); }
+    cx.font = '17px serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('🍎', food.x * S + S / 2, food.y * S + S / 2 + 1);
+    snake.forEach((s, i) => { cx.fillStyle = i === 0 ? '#86efac' : `hsl(${140 - i * 2},65%,${48 - Math.min(i, 16)}%)`; cx.beginPath(); cx.roundRect(s.x * S + 1, s.y * S + 1, S - 2, S - 2, 6); cx.fill(); });
+    const hd = snake[0]; cx.fillStyle = '#10241a'; cx.beginPath(); cx.arc(hd.x * S + 7 + dir.x * 2, hd.y * S + 7 + dir.y * 2, 2, 0, 7); cx.arc(hd.x * S + 13 + dir.x * 2, hd.y * S + 13 + dir.y * 2, 2, 0, 7); cx.fill();
+  }
+  win.onKey = e => {
+    const m = { ArrowUp:[0,-1], ArrowDown:[0,1], ArrowLeft:[-1,0], ArrowRight:[1,0], w:[0,-1], s:[0,1], a:[-1,0], d:[1,0] }[e.key];
+    if (m) { if (!running) start(); if (m[0] !== -dir.x || m[1] !== -dir.y) nd = { x: m[0], y: m[1] }; return true; }
+    if (e.key === ' ') { if (!running) start(); else { paused = !paused; } return true; }
+    return false;
+  };
+  $('button', ov).onclick = start; $('#rs', body).onclick = start;
+  win.cleanups.push(() => { running = false; clearTimeout(timer); });
+  reset();
+}
+
+/* =====================================================================
+   13. APP · TETRIS
+   ===================================================================== */
+function initTetris(body, win) {
+  const COLS = 10, ROWS = 20, S = 26;
+  const SHAPES = { I:[[1,1,1,1]], O:[[1,1],[1,1]], T:[[0,1,0],[1,1,1]], S:[[0,1,1],[1,1,0]], Z:[[1,1,0],[0,1,1]], J:[[1,0,0],[1,1,1]], L:[[0,0,1],[1,1,1]] };
+  const COL = { I:'#22d3ee', O:'#facc15', T:'#a855f7', S:'#22c55e', Z:'#ef4444', J:'#3b82f6', L:'#f97316' };
+  body.innerHTML = `<div class="tet"><div class="g-stage"><canvas id="tc" width="${COLS * S}" height="${ROWS * S}"></canvas>
+      <div class="g-over"><div><h3>Tetris 🧱</h3><p>← → mover · ↑ girar<br>↓ bajar · Espacio = caída · P = pausa</p><button class="btn primary">Jugar</button></div></div></div>
+    <div class="tet-side"><div>Puntos<b id="ts">0</b></div><div>Líneas<b id="tl">0</b></div><div>Nivel<b id="tv">1</b></div><div>Siguiente<canvas id="tn" width="96" height="70"></canvas></div></div></div>`;
+  const cv = $('#tc', body), cx = cv.getContext('2d'), nc = $('#tn', body).getContext('2d'), ov = $('.g-over', body);
+  let board, cur, next, score, lines, level, running = false, paused = false, timer;
+
+  const rotate = m => m[0].map((_, i) => m.map(r => r[i]).reverse());
+  const newPiece = () => { const t = Object.keys(SHAPES)[rand(0, 6)], m = SHAPES[t].map(r => [...r]); return { t, m, x: Math.floor((COLS - m[0].length) / 2), y: 0 }; };
+  const collide = (m, x, y) => m.some((row, r) => row.some((v, c) => v && (x + c < 0 || x + c >= COLS || y + r >= ROWS || (y + r >= 0 && board[y + r][x + c]))));
+
+  function start() {
+    board = Array.from({ length: ROWS }, () => Array(COLS).fill(0)); score = lines = 0; level = 1; next = newPiece(); spawn();
+    running = true; paused = false; ov.classList.add('hidden'); stats(); loop(); draw();
+  }
+  function spawn() { cur = next; next = newPiece(); if (collide(cur.m, cur.x, cur.y)) over(); }
+  function over() { running = false; clearTimeout(timer); beep(220, 110, .3, .1); $('h3', ov).textContent = 'Game Over'; $('p', ov).innerHTML = `Puntaje: <b>${score}</b>`; $('button', ov).textContent = 'Jugar de nuevo'; ov.classList.remove('hidden'); }
+  function loop() { clearTimeout(timer); timer = setTimeout(() => { if (running && !paused && !win.minimized) { drop(); draw(); } if (running) loop(); }, Math.max(90, 800 - (level - 1) * 70)); }
+  function drop() { if (!collide(cur.m, cur.x, cur.y + 1)) cur.y++; else lock(); }
+  function lock() {
+    cur.m.forEach((row, r) => row.forEach((v, c) => { if (v && cur.y + r >= 0) board[cur.y + r][cur.x + c] = COL[cur.t]; }));
+    const keep = board.filter(r => r.some(v => !v)), n = ROWS - keep.length;
+    if (n) { board = [...Array.from({ length: n }, () => Array(COLS).fill(0)), ...keep]; score += [0, 100, 300, 500, 800][n] * level; lines += n; level = 1 + Math.floor(lines / 10); beep(700, 1100, .1, .06); }
+    stats(); spawn();
+  }
+  function stats() { $('#ts', body).textContent = score; $('#tl', body).textContent = lines; $('#tv', body).textContent = level; }
+  function cell(c, x, y, s, col, a = 1) { c.globalAlpha = a; c.fillStyle = col; c.beginPath(); c.roundRect(x * s + 1, y * s + 1, s - 2, s - 2, 5); c.fill(); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(x * s + 4, y * s + 3, s - 9, 3); c.globalAlpha = 1; }
+  function draw() {
+    cx.fillStyle = '#10142a'; cx.fillRect(0, 0, cv.width, cv.height);
+    cx.strokeStyle = 'rgba(255,255,255,.05)'; for (let i = 1; i < COLS; i++) { cx.beginPath(); cx.moveTo(i * S, 0); cx.lineTo(i * S, cv.height); cx.stroke(); }
+    for (let i = 1; i < ROWS; i++) { cx.beginPath(); cx.moveTo(0, i * S); cx.lineTo(cv.width, i * S); cx.stroke(); }
+    board.forEach((row, y) => row.forEach((v, x) => v && cell(cx, x, y, S, v)));
+    if (cur && running) {
+      let gy = cur.y; while (!collide(cur.m, cur.x, gy + 1)) gy++;                 // sombra de caída
+      cur.m.forEach((row, r) => row.forEach((v, c) => v && cell(cx, cur.x + c, gy + r, S, COL[cur.t], .22)));
+      cur.m.forEach((row, r) => row.forEach((v, c) => v && cell(cx, cur.x + c, cur.y + r, S, COL[cur.t])));
+    }
+    nc.fillStyle = '#10142a'; nc.fillRect(0, 0, 96, 70);
+    if (next) next.m.forEach((row, r) => row.forEach((v, c) => v && cell(nc, c + (4 - next.m[0].length) / 2 + .2, r + .8, 22, COL[next.t])));
+  }
+  function move(dx) { if (!collide(cur.m, cur.x + dx, cur.y)) cur.x += dx; }
+  function turn() {
+    const m = rotate(cur.m);
+    for (const k of [0, -1, 1, -2, 2]) if (!collide(m, cur.x + k, cur.y)) { cur.m = m; cur.x += k; return; }
+  }
+  win.onKey = e => {
+    if (e.key === ' ' && !running) { start(); return true; }
+    if (!running) return false;
+    if (e.key.toLowerCase() === 'p') { paused = !paused; return true; }
+    if (paused) return false;
+    switch (e.key) {
+      case 'ArrowLeft': move(-1); break; case 'ArrowRight': move(1); break; case 'ArrowUp': turn(); break;
+      case 'ArrowDown': drop(); score++; stats(); break;
+      case ' ': { let d = 0; while (!collide(cur.m, cur.x, cur.y + 1)) { cur.y++; d++; } score += d * 2; lock(); break; }
+      default: return false;
+    }
+    draw(); return true;
+  };
+  $('button', ov).onclick = start;
+  win.cleanups.push(() => { running = false; clearTimeout(timer); });
+  board = Array.from({ length: ROWS }, () => Array(COLS).fill(0)); next = newPiece(); draw();
+}
+
+/* =====================================================================
+   14. APP · BUSCAMINAS
+   ===================================================================== */
+function initMines(body, win) {
+  const R = 9, C = 9, M = 10, COLORS = ['', '#2563eb', '#16a34a', '#dc2626', '#7c3aed', '#b45309', '#0891b2', '#111', '#6b7280'];
+  body.innerHTML = `<div class="ms"><div class="ms-head"><div class="ms-lcd" id="mc">010</div><button class="ms-face">🙂</button><div class="ms-lcd" id="mt">000</div></div>
+    <div class="ms-grid"></div><div class="ms-foot"><label><input type="checkbox" id="mf"> Modo bandera 🚩 (para pantallas táctiles)</label><span>Clic derecho = poner/quitar bandera</span></div></div>`;
+  const grid = $('.ms-grid', body), face = $('.ms-face', body);
+  let cells, flags, opened, started, over, secs, tId;
+
+  const neigh = i => { const r = Math.floor(i / C), c = i % C, o = []; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { if (!dr && !dc) continue; const nr = r + dr, nc = c + dc; if (nr >= 0 && nr < R && nc >= 0 && nc < C) o.push(nr * C + nc); } return o; };
+  function reset() {
+    clearInterval(tId); cells = Array.from({ length: R * C }, () => ({ mine: false, open: false, flag: false, n: 0 }));
+    flags = 0; opened = 0; started = false; over = false; secs = 0; face.textContent = '🙂';
+    grid.innerHTML = '';
+    cells.forEach((_, i) => {
+      const b = el('button', 'ms-c');
+      b.onclick = () => (($('#mf', body).checked) ? toggleFlag(i) : reveal(i));
+      b.oncontextmenu = e => { e.preventDefault(); toggleFlag(i); };
+      grid.appendChild(b);
+    });
+    hud();
+  }
+  function hud() { $('#mc', body).textContent = String(Math.max(-99, M - flags)).padStart(3, '0'); $('#mt', body).textContent = String(Math.min(999, secs)).padStart(3, '0'); }
+  function paint(i) {
+    const c = cells[i], b = grid.children[i];
+    b.className = 'ms-c' + (c.open ? ' open' : ''); b.style.color = '';
+    b.textContent = c.open ? (c.mine ? '💣' : c.n ? c.n : '') : c.flag ? '🚩' : '';
+    if (c.open && c.n && !c.mine) b.style.color = COLORS[c.n];
+  }
+  function plant(safe) {
+    const bad = new Set([safe, ...neigh(safe)]); let placed = 0;
+    while (placed < M) { const i = rand(0, R * C - 1); if (!bad.has(i) && !cells[i].mine) { cells[i].mine = true; placed++; } }
+    cells.forEach((c, i) => c.n = neigh(i).filter(j => cells[j].mine).length);
+  }
+  function reveal(i) {
+    if (over || cells[i].open || cells[i].flag) return;
+    if (!started) { started = true; plant(i); tId = setInterval(() => { secs++; hud(); }, 1000); }
+    if (cells[i].mine) return lose(i);
+    const stack = [i];
+    while (stack.length) {
+      const k = stack.pop(), c = cells[k]; if (c.open || c.flag) continue;
+      c.open = true; opened++; paint(k);
+      if (c.n === 0) neigh(k).forEach(j => { if (!cells[j].open) stack.push(j); });
+    }
+    beep(600, 800, .04, .03);
+    if (opened === R * C - M) win_();
+  }
+  function toggleFlag(i) {
+    if (over || cells[i].open) return;
+    cells[i].flag = !cells[i].flag; flags += cells[i].flag ? 1 : -1; paint(i); hud(); beep(500, 500, .04, .03);
+  }
+  function lose(hit) {
+    over = true; clearInterval(tId); face.textContent = '😵'; beep(180, 90, .3, .1);
+    cells.forEach((c, i) => { if (c.mine && !c.flag) { c.open = true; paint(i); } else if (!c.mine && c.flag) grid.children[i].textContent = '❌'; });
+    grid.children[hit].classList.add('boom');
+  }
+  function win_() {
+    over = true; clearInterval(tId); face.textContent = '😎'; beep(880, 1320, .2, .08);
+    cells.forEach((c, i) => { if (c.mine && !c.flag) { c.flag = true; paint(i); } }); flags = M; hud();
+  }
+  face.onclick = reset;
+  win.cleanups.push(() => clearInterval(tId));
+  reset();
+}
+
+/* =====================================================================
+   15. APP · MEMORIA (parejas de emojis)
+   ===================================================================== */
+function initMemory(body, win) {
+  const EM = ['🐶','🐱','🦊','🐼','🐸','🦄','🐙','🦋'];
+  body.innerHTML = `<div class="mem"><div class="g-head"><span>Movimientos: <b id="mv">0</b></span><span>Parejas: <b id="pr">0</b>/8</span><span>⏱ <b id="tm">0</b>s</span></div>
+    <div class="mem-grid"></div><div id="mm" style="min-height:24px;font-weight:600"></div><button class="btn primary" id="mn">Nueva partida</button></div>`;
+  const grid = $('.mem-grid', body);
+  let first = null, lock = false, moves, pairs, secs, tId;
+  function reset() {
+    clearInterval(tId); moves = pairs = secs = 0; first = null; lock = false; $('#mm', body).textContent = ''; upd();
+    grid.innerHTML = '';
+    shuffle([...EM, ...EM]).forEach(e => {
+      const c = el('button', 'mem-card', `<div class="mem-in"><div class="mem-f">?</div><div class="mem-b">${e}</div></div>`); c.dataset.e = e;
+      c.onclick = () => flip(c); grid.appendChild(c);
+    });
+  }
+  function upd() { $('#mv', body).textContent = moves; $('#pr', body).textContent = pairs; $('#tm', body).textContent = secs; }
+  function flip(c) {
+    if (lock || c.classList.contains('flip') || c.classList.contains('done')) return;
+    if (!tId) tId = setInterval(() => { secs++; upd(); }, 1000);
+    beep(600, 760, .05, .04); c.classList.add('flip');
+    if (!first) { first = c; return; }
+    moves++; lock = true;
+    if (first.dataset.e === c.dataset.e) {
+      first.classList.replace('flip', 'done'); c.classList.replace('flip', 'done'); pairs++; first = null; lock = false; upd();
+      if (pairs === 8) { clearInterval(tId); tId = 0; $('#mm', body).textContent = `🎉 ¡Ganaste en ${moves} movimientos y ${secs}s!`; beep(880, 1320, .2, .08); }
+    } else {
+      const a = first; first = null; upd();
+      setTimeout(() => { a.classList.remove('flip'); c.classList.remove('flip'); lock = false; }, 750);
+    }
+  }
+  $('#mn', body).onclick = () => { tId = 0; reset(); };
+  win.cleanups.push(() => clearInterval(tId));
+  reset();
+}
+
+/* =====================================================================
+   16. APP · TERMINAL
+   ===================================================================== */
+const BOOT_TIME = Date.now();
+function initTerminal(body, win) {
+  body.innerHTML = `<div class="term"><div class="term-out"></div><div class="term-in"><span>usuario@webos:~$</span><input autocomplete="off" spellcheck="false"></div></div>`;
+  const out = $('.term-out', body), inp = $('input', body), history = []; let hi = 0;
+  const print = (t, cls) => { const d = el('div', cls); d.textContent = t; out.appendChild(d); out.scrollTop = out.scrollHeight; };
+  print('WebOS Terminal v1.0 — escribe "help" para ver los comandos.', 't-acc');
+
+  const CMDS = {
+    help: () => print('Comandos disponibles:\n  help        muestra esta ayuda\n  about       información del sistema\n  clear       limpia la pantalla\n  date        fecha y hora actual\n  echo <txt>  repite el texto\n  whoami      usuario actual\n  ls          lista las apps\n  open <app>  abre una aplicación\n  neofetch    resumen del sistema\n  uptime      tiempo encendido\n  history     comandos usados\n  coffee      ☕', 't-ok'),
+    about: () => print('WebOS 1.0\nUn sistema operativo de juguete hecho con HTML, CSS y JavaScript\nvanilla, en un solo archivo. Sin internet, sin dependencias. 💜'),
+    clear: () => { out.innerHTML = ''; },
+    date: () => print(new Date().toLocaleString('es', { dateStyle: 'full', timeStyle: 'medium' })),
+    echo: a => print(a.join(' ')),
+    whoami: () => print('usuario'),
+    ls: () => print(Object.entries(APPS).map(([id, a]) => `${a.icon} ${id.padEnd(9)} ${a.title}`).join('\n')),
+    open: a => {
+      const q = (a[0] || '').toLowerCase(), id = Object.keys(APPS).find(k => k === q || APPS[k].title.toLowerCase() === q);
+      if (!q) return print('Uso: open <app>   (usa "ls" para ver las apps)', 't-err');
+      if (!id) return print(`No existe la app "${q}".`, 't-err');
+      openApp(id); print(`Abriendo ${APPS[id].title}…`, 't-ok');
+    },
+    uptime: () => { const s = Math.floor((Date.now() - BOOT_TIME) / 1000); print(`Encendido hace ${Math.floor(s / 60)} min ${s % 60} s`); },
+    history: () => print(history.map((h, i) => `${i + 1}  ${h}`).join('\n') || '(vacío)'),
+    coffee: () => print('   ( (\n    ) )\n  .______.\n  |      |]\n  \\      /\n   `----\'   ¡Café listo!', 't-acc'),
+    neofetch: () => print(`   _       __     __   ____  _____    usuario@webos\n  | |     / /__  / /_ / __ \\/ ___/    -------------\n  | | /| / / _ \\/ __ \\/ / / /\\__ \\     OS: WebOS 1.0\n  | |/ |/ /  __/ /_/ / /_/ /___/ /     Apps: ${Object.keys(APPS).length}\n  |__/|__/\\___/_.___/\\____//____/      Tema: ${SYS.dark ? 'oscuro' : 'claro'}\n                                       Ventanas: ${WM.wins.size}`, 't-acc'),
+  };
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      const line = inp.value.trim(); print('usuario@webos:~$ ' + line, 't-dim'); inp.value = '';
+      if (!line) return;
+      history.push(line); hi = history.length;
+      const [cmd, ...args] = line.split(/\s+/);
+      (CMDS[cmd.toLowerCase()] || (() => print(`comando no encontrado: ${cmd}. Escribe "help".`, 't-err')))(args);
+    } else if (e.key === 'ArrowUp') { if (hi > 0) inp.value = history[--hi]; e.preventDefault(); }
+    else if (e.key === 'ArrowDown') { inp.value = hi < history.length - 1 ? history[++hi] : (hi = history.length, ''); e.preventDefault(); }
+  });
+  body.addEventListener('click', () => { if (!getSelection().toString()) inp.focus(); });
+  setTimeout(() => inp.focus(), 50);
+}
+
+/* =====================================================================
+   17. APP · CONFIGURACIÓN
+   ===================================================================== */
+function initSettings(body, win) {
+  body.innerHTML = `<div class="set">
+    <div><h3>🖼️ Fondo de pantalla</h3><div class="wall-grid"></div></div>
+    <div><h3>🌗 Apariencia</h3><div class="seg"><button data-d="0">☀️ Claro</button><button data-d="1">🌙 Oscuro</button></div></div>
+    <div><h3>🎨 Color del sistema</h3><div class="acc-row"></div></div>
+    <div style="font-size:12px;color:var(--muted)">WebOS 1.0 · Los cambios se guardan automáticamente.</div></div>`;
+  const wg = $('.wall-grid', body), ar = $('.acc-row', body);
+  function render() {
+    $$('.wall', wg).forEach((b, i) => b.classList.toggle('on', i === SYS.wall));
+    $$('.seg button', body).forEach(b => b.classList.toggle('on', (+b.dataset.d === 1) === SYS.dark));
+    $$('.acc', ar).forEach(b => b.classList.toggle('on', b.dataset.c === SYS.accent));
+  }
+  WALLS.forEach((w, i) => { const b = el('button', 'wall', `<span>${w.n}</span>`); b.style.background = w.v; b.onclick = () => { SYS.wall = i; applyTheme(); render(); }; wg.appendChild(b); });
+  $$('.seg button', body).forEach(b => b.onclick = () => { SYS.dark = b.dataset.d === '1'; applyTheme(); render(); });
+  ACCENTS.forEach(c => { const b = el('button', 'acc'); b.dataset.c = c; b.style.background = c; b.onclick = () => { SYS.accent = c; applyTheme(); render(); }; ar.appendChild(b); });
+  const pk = el('input'); pk.type = 'color'; pk.value = SYS.accent; pk.title = 'Color personalizado';
+  pk.oninput = () => { SYS.accent = pk.value; applyTheme(); render(); }; ar.appendChild(pk);
+  render();
+}
+
+/* =====================================================================
+   18. APP · NAVEGADOR FALSO (pestañas y páginas inventadas)
+   ===================================================================== */
+const WEB = {
+  'inicio.web': { title: 'Buscalo — Inicio', html: () => `<div class="pg pg-home"><div class="pg-logo">Buscalo</div><p>El buscador que no busca nada (de verdad)</p>
+      <form class="pg-search" data-search><input placeholder="Busca algo…" autofocus><button>Buscar</button></form>
+      <div class="pg-links"><a data-go="noticias.web">📰<br>Noticias</a><a data-go="wiki.web">📚<br>Wiki</a><a data-go="tienda.web">🛍️<br>Tienda</a><a data-go="juegos.web">🎮<br>Juegos</a><a data-go="clima.web">⛅<br>Clima</a></div></div>` },
+  'noticias.web': { title: 'El Diario Falso', html: () => `<div class="pg"><h1>📰 El Diario Falso</h1>
+      <div class="pg-card"><h2>Descubren que los gatos siempre aterrizan sobre el teclado</h2><p>Científicos confirman que el 100% de los felinos domésticos prefiere dormir justo encima de tu trabajo importante.</p></div>
+      <div class="pg-card"><h2>Nuevo sistema operativo cabe en un solo archivo</h2><p>WebOS, creado con HTML, CSS y JavaScript, sorprende a los expertos por su tamaño y por no necesitar internet. <a data-app="terminal">Pruébalo en la terminal</a>.</p></div>
+      <div class="pg-card"><h2>Récord mundial de Snake: la serpiente sigue hambrienta</h2><p>Un jugador aficionado asegura haber superado los 500 puntos. Los testigos piden que lo demuestre en <a data-app="snake">Snake</a>.</p></div></div>` },
+  'wiki.web': { title: 'Wiki Libre — WebOS', html: () => `<div class="pg"><h1>📚 WebOS</h1><p><i>De Wiki Libre, la enciclopedia inventada.</i></p>
+      <p><b>WebOS</b> es un sistema operativo de juguete que se ejecuta íntegramente dentro de un navegador. Está formado por un único archivo HTML y no requiere conexión a internet.</p>
+      <h2>Características</h2><p>Ventanas arrastrables, menú de inicio, trece aplicaciones y un sonido de clic generado con la Web Audio API.</p>
+      <h2>Véase también</h2><p><a data-go="juegos.web">Juegos de WebOS</a> · <a data-go="inicio.web">Página principal</a></p></div>` },
+  'tienda.web': { title: 'Tienda Imaginaria', html: () => `<div class="pg"><h1>🛍️ Tienda Imaginaria</h1><p>Todo es gratis porque nada es real.</p><div class="pg-shop">
+      ${[['🎧','Audífonos mágicos',49],['⌚','Reloj del futuro',129],['🪴','Planta que no muere',15],['🎮','Consola de bolsillo',89],['☕','Taza infinita',12],['🚲','Bici voladora',399]]
+        .map(p => `<div class="pg-card"><div class="em">${p[0]}</div><b>${p[1]}</b><div>$${p[2]}</div><button data-buy>Añadir al carrito</button></div>`).join('')}</div></div>` },
+  'juegos.web': { title: 'Juegos Online', html: () => `<div class="pg"><h1>🎮 Juegos Online</h1><p>Haz clic para abrir el juego en una ventana de WebOS:</p>
+      <div class="pg-card"><a data-app="snake">🐍 Snake</a> — clásico de la serpiente</div><div class="pg-card"><a data-app="tetris">🧱 Tetris</a> — completa líneas</div>
+      <div class="pg-card"><a data-app="mines">💣 Buscaminas</a> — con banderas</div><div class="pg-card"><a data-app="memory">🃏 Memoria</a> — encuentra las parejas</div></div>` },
+  'clima.web': { title: 'Clima Hoy', html: () => `<div class="pg"><h1>⛅ Clima Hoy</h1>${WEATHER.map(w => `<div class="pg-card"><b>${w.e} ${w.city}</b> — ${w.t}° · ${w.text}</div>`).join('')}
+      <p><a data-app="weather">Abrir la app de Clima</a></p></div>` },
+};
+function initBrowser(body, win) {
+  body.innerHTML = `<div class="br"><div class="br-tabs"></div><div class="br-nav"><button id="b-back">⬅</button><button id="b-fwd">➡</button><button id="b-rel">⟳</button><button id="b-home">🏠</button>
+    <input placeholder="Escribe una dirección o busca…" spellcheck="false"></div><div class="br-load"></div><div class="br-view"></div></div>`;
+  const tabsEl = $('.br-tabs', body), addr = $('input', body), view = $('.br-view', body), load = $('.br-load', body);
+  let tabs = [], active = 0;
+
+  const resolve = raw => {
+    raw = raw.trim(); if (!raw) return 'inicio.web';
+    if (raw.startsWith('buscar.web?q=')) return raw;
+    const u = raw.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '');
+    if (WEB[u] || /^[\w-]+\.[a-z]{2,}$/.test(u)) return u;
+    return 'buscar.web?q=' + encodeURIComponent(raw);
+  };
+  function pageFor(url) {
+    if (url.startsWith('buscar.web?q=')) {
+      const q = decodeURIComponent(url.slice(13));
+      return { title: 'Buscar: ' + q, html: `<div class="pg"><h1>🔍 Resultados para "${esc(q)}"</h1><p><i>Resultados totalmente inventados:</i></p>
+        ${['Todo sobre', 'Guía definitiva de', '10 curiosidades de', 'Foro: opiniones sobre'].map((t, i) => `<div class="pg-card"><a data-go="wiki.web"><b>${t} ${esc(q)}</b></a><br><small>ejemplo${i + 1}.web › ${esc(q).toLowerCase().replace(/\s+/g, '-')}</small><p>Una descripción muy convincente sobre ${esc(q)} que no existe en ninguna parte.</p></div>`).join('')}
+        <p><a data-go="inicio.web">← Volver al inicio</a></p></div>` };
+    }
+    if (WEB[url]) return { title: WEB[url].title, html: WEB[url].html() };
+    return { title: 'Sin conexión', html: `<div class="pg" style="text-align:center;padding-top:50px"><div style="font-size:60px">🦖</div><h1>No se puede acceder a este sitio</h1><p><b>${esc(url)}</b> no existe. Esto es un navegador falso 😄</p>
+      <p>Prueba con: <a data-go="inicio.web">inicio.web</a> · <a data-go="noticias.web">noticias.web</a> · <a data-go="tienda.web">tienda.web</a></p></div>` };
+  }
+  function show(animate = true) {
+    const t = tabs[active], pg = pageFor(t.hist[t.i]); t.title = pg.title;
+    view.innerHTML = pg.html; view.scrollTop = 0; addr.value = t.hist[t.i];
+    if (animate) { load.style.transition = 'none'; load.style.width = '0'; requestAnimationFrame(() => requestAnimationFrame(() => { load.style.transition = 'width .35s'; load.style.width = '100%'; setTimeout(() => load.style.width = '0', 400); })); }
+    renderTabs();
+  }
+  function renderTabs() {
+    tabsEl.innerHTML = '';
+    tabs.forEach((t, i) => {
+      const b = el('button', 'br-tab' + (i === active ? ' on' : ''), `<span>${esc(t.title || 'Nueva pestaña')}</span><i title="Cerrar pestaña">✕</i>`);
+      b.onclick = e => {
+        if (e.target.tagName === 'I') { if (tabs.length === 1) return; tabs.splice(i, 1); active = Math.min(active, tabs.length - 1); show(false); }
+        else { active = i; show(false); }
+      };
+      tabsEl.appendChild(b);
+    });
+    const plus = el('button', 'br-plus', '＋'); plus.title = 'Nueva pestaña'; plus.onclick = () => newTab(); tabsEl.appendChild(plus);
+  }
+  function newTab(url = 'inicio.web') { tabs.push({ hist: [url], i: 0, title: '' }); active = tabs.length - 1; show(); }
+  function navigate(raw) { const t = tabs[active], u = resolve(raw); t.hist = t.hist.slice(0, t.i + 1); t.hist.push(u); t.i++; show(); }
+
+  addr.addEventListener('keydown', e => { if (e.key === 'Enter') navigate(addr.value); });
+  addr.addEventListener('focus', () => addr.select());
+  $('#b-back', body).onclick = () => { const t = tabs[active]; if (t.i > 0) { t.i--; show(); } };
+  $('#b-fwd', body).onclick  = () => { const t = tabs[active]; if (t.i < t.hist.length - 1) { t.i++; show(); } };
+  $('#b-rel', body).onclick  = () => show();
+  $('#b-home', body).onclick = () => navigate('inicio.web');
+  // Clics y formularios dentro de las páginas falsas
+  view.addEventListener('click', e => {
+    const g = e.target.closest('[data-go]'), a = e.target.closest('[data-app]'), buy = e.target.closest('[data-buy]');
+    if (g) navigate(g.dataset.go); else if (a) openApp(a.dataset.app);
+    else if (buy) { buy.textContent = buy.textContent.includes('✓') ? 'Añadir al carrito' : 'Añadido ✓'; beep(700, 900, .05, .04); }
+  });
+  view.addEventListener('submit', e => { e.preventDefault(); const q = $('input', e.target).value.trim(); if (q) navigate('buscar.web?q=' + encodeURIComponent(q)); });
+  newTab();
+}
+
+/* =====================================================================
+   19. APP · CLIMA (animado con canvas)
+   ===================================================================== */
+function initWeather(body, win) {
+  body.innerHTML = `<div class="wx"><canvas width="640" height="230"></canvas><div class="wx-info">
+    <div class="wx-cities"></div><div class="wx-top"><div><div id="wc" style="font-weight:600;font-size:18px"></div><div id="wt" style="color:var(--muted)"></div></div><div class="temp" id="wn"></div></div>
+    <div class="wx-stats"></div><div class="wx-days"></div></div></div>`;
+  const cv = $('canvas', body), cx = cv.getContext('2d'); let idx = 0, raf = 0, ang = 0, parts = [];
+  const SKY = { sunny: ['#2f8ff5', '#8fd3fe'], partly: ['#5b8fd0', '#b3d4f0'], rain: ['#3d4a63', '#7f8fa6'], snow: ['#8aa2bd', '#e3ecf5'] };
+  const clouds = [{x:60,y:70,s:1},{x:300,y:40,s:.8},{x:480,y:100,s:1.2}];
+
+  function setCity(i) {
+    idx = i; const w = WEATHER[i];
+    $('#wc', body).textContent = w.city; $('#wt', body).textContent = w.text; $('#wn', body).textContent = w.t + '°';
+    $('.wx-stats', body).innerHTML = `<div>Máx / Mín<b>${w.hi}° / ${w.lo}°</b></div><div>Humedad<b>${w.hum}%</b></div><div>Viento<b>${w.wind} km/h</b></div>`;
+    const names = ['Hoy', 'Mañana']; for (let k = 2; k < 5; k++) names.push(new Date(Date.now() + k * 864e5).toLocaleDateString('es', { weekday: 'short' }));
+    $('.wx-days', body).innerHTML = w.days.map((d, k) => `<div>${names[k]}<span>${d[0]}</span><b>${d[1]}°</b> <small style="color:var(--muted)">${d[2]}°</small></div>`).join('');
+    $$('.wx-cities .btn', body).forEach((b, k) => b.classList.toggle('on', k === i));
+    parts = Array.from({ length: w.cond === 'rain' ? 90 : w.cond === 'snow' ? 70 : 0 }, () => ({ x: Math.random() * 640, y: Math.random() * 230, v: 3 + Math.random() * 4, r: 1 + Math.random() * 2.5, d: Math.random() * 2 - 1 }));
+  }
+  WEATHER.forEach((w, i) => { const b = el('button', 'btn', `${w.e} ${w.city}`); b.onclick = () => setCity(i); $('.wx-cities', body).appendChild(b); });
+
+  const cloud = (x, y, s, a) => { cx.fillStyle = `rgba(255,255,255,${a})`; cx.beginPath(); [[0,0,26],[28,-10,32],[58,0,26],[30,8,28]].forEach(([dx, dy, r]) => { cx.moveTo(x + dx * s + r * s, y + dy * s); cx.arc(x + dx * s, y + dy * s, r * s, 0, 7); }); cx.fill(); };
+  function frame() {
+    raf = requestAnimationFrame(frame);
+    const w = WEATHER[idx], c = SKY[w.cond], g = cx.createLinearGradient(0, 0, 0, 230); g.addColorStop(0, c[0]); g.addColorStop(1, c[1]);
+    cx.fillStyle = g; cx.fillRect(0, 0, 640, 230); ang += .01;
+    if (w.cond === 'sunny' || w.cond === 'partly') {                                   // sol con rayos giratorios
+      cx.save(); cx.translate(520, 75); cx.rotate(ang); cx.strokeStyle = 'rgba(255,230,120,.55)'; cx.lineWidth = 5; cx.lineCap = 'round';
+      for (let i = 0; i < 14; i++) { cx.rotate(Math.PI / 7); cx.beginPath(); cx.moveTo(48, 0); cx.lineTo(66 + Math.sin(ang * 6 + i) * 6, 0); cx.stroke(); } cx.restore();
+      const rg = cx.createRadialGradient(520, 75, 5, 520, 75, 44); rg.addColorStop(0, '#fff7c2'); rg.addColorStop(1, '#fbbf24'); cx.fillStyle = rg; cx.beginPath(); cx.arc(520, 75, 38, 0, 7); cx.fill();
+    }
+    if (w.cond !== 'sunny') clouds.forEach((k, i) => { k.x += .25 + i * .08; if (k.x > 700) k.x = -120; cloud(k.x, k.y + (w.cond === 'rain' || w.cond === 'snow' ? 0 : 10), k.s, w.cond === 'partly' ? .92 : .85); });
+    if (w.cond === 'rain') { cx.strokeStyle = 'rgba(200,225,255,.75)'; cx.lineWidth = 1.5; parts.forEach(p => { cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(p.x - 3, p.y + 12); cx.stroke(); p.y += p.v * 2.2; p.x -= 1; if (p.y > 230) { p.y = -10; p.x = Math.random() * 660; } }); }
+    if (w.cond === 'snow') { cx.fillStyle = '#fff'; parts.forEach(p => { cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 7); cx.fill(); p.y += p.v * .4; p.x += Math.sin(p.y / 20) * .6 + p.d * .3; if (p.y > 235) { p.y = -5; p.x = Math.random() * 640; } }); }
+    cx.fillStyle = 'rgba(255,255,255,.95)'; cx.font = '600 15px ' + getComputedStyle(document.body).fontFamily; cx.fillText(w.city + ' · ' + w.text, 18, 214);
+  }
+  setCity(0); frame();
+  win.cleanups.push(() => cancelAnimationFrame(raf));
+}
+
+/* =====================================================================
+   20. ESCRITORIO, MENÚ DE INICIO, RELOJ Y ARRANQUE
+   ===================================================================== */
+// Iconos del escritorio
+const coarse = matchMedia('(pointer:coarse)').matches;
+Object.entries(APPS).forEach(([id, a]) => {
+  const d = el('button', 'dicon', `${tile(a)}<span>${a.title}</span>`);
+  d.onclick = () => { $$('.dicon').forEach(x => x.classList.remove('sel')); d.classList.add('sel'); if (coarse) openApp(id); };
+  d.ondblclick = () => openApp(id);
+  $('#icons').appendChild(d);
+});
+$('#desktop').addEventListener('pointerdown', e => { if (!e.target.closest('.dicon')) $$('.dicon').forEach(x => x.classList.remove('sel')); });
+
+// Widget de clima (escritorio + barra de tareas)
+const W0 = WEATHER[0];
+$('#wx-widget').innerHTML = `<div class="wx-e">${W0.e}</div><div><b>${W0.t}°</b><small>${W0.city}</small></div>`;
+$('#wx-widget').onclick = () => openApp('weather');
+$('#tb-wx').innerHTML = `<span style="font-size:20px">${W0.e}</span><div style="font-size:12px;line-height:1.2"><b>${W0.t}°C</b><br>${W0.text.split(' ')[0]}</div>`;
+$('#tb-wx').onclick = () => openApp('weather');
+
+// Menú de inicio
+const startEl = $('#start'), sInput = $('#s-search'), sGrid = $('#s-grid');
+function renderStart(q = '') {
+  q = q.trim().toLowerCase(); sGrid.innerHTML = '';
+  const list = Object.entries(APPS).filter(([id, a]) => !q || (a.title + ' ' + id + ' ' + a.kw).toLowerCase().includes(q));
+  if (!list.length) { sGrid.innerHTML = '<p class="s-empty">Sin resultados 🤷</p>'; return; }
+  list.forEach(([id, a]) => { const b = el('button', 's-app', `${tile(a)}<span>${a.title}</span>`); b.onclick = () => { closeStart(); openApp(id); }; sGrid.appendChild(b); });
+}
+function closeStart() { startEl.classList.add('hidden'); }
+function toggleStart() {
+  beep(560, 840, .06, .05);
+  if (startEl.classList.contains('hidden')) { startEl.classList.remove('hidden'); sInput.value = ''; renderStart(); sInput.focus(); } else closeStart();
+}
+$('#start-btn').onclick = toggleStart;
+sInput.oninput = () => renderStart(sInput.value);
+sInput.onkeydown = e => { if (e.key === 'Enter') { const f = $('.s-app', sGrid); if (f) f.click(); } };
+$('#s-close-all').onclick = () => { closeStart(); [...WM.wins.values()].forEach(closeWin); };
+document.addEventListener('pointerdown', e => {
+  if (!startEl.classList.contains('hidden') && !startEl.contains(e.target) && !$('#start-btn').contains(e.target)) closeStart();
+});
+
+// Reloj en vivo
+function tickClock() {
+  const d = new Date();
+  $('#clock').innerHTML = `<b>${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}</b>${d.toLocaleDateString('es', { day: '2-digit', month: 'short', year: 'numeric' })}`;
+}
+tickClock(); setInterval(tickClock, 1000);
+
+// Un primer clic en cualquier parte activa el audio del navegador
+document.addEventListener('pointerdown', () => audio(), { once: true });
+
+// Arranque
+applyTheme();
+</script>
+</body>
+</html>
