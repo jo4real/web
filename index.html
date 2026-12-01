@@ -327,9 +327,100 @@ body.dark .mem-card.done .mem-b{background:#14532d}
 .wx-days{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .wx-days div{background:var(--win-bg2);border-radius:12px;padding:10px 4px;text-align:center;font-size:12px}
 .wx-days span{display:block;font-size:24px;margin:4px 0}
+
+/* =====================================================================
+   IMPLEMENTACIÓN MULTIUSUARIO · pantalla de bloqueo, cuenta y usuarios
+   ===================================================================== */
+body.locked #taskbar, body.locked #start, body.locked #windows, body.locked #icons, body.locked #wx-widget{display:none!important}
+#lock{position:fixed;inset:0;z-index:9900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:20px;
+  background:rgba(10,14,30,.28);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);color:#fff;
+  transition:opacity .4s,visibility .4s;overflow:auto}
+#lock.off{opacity:0;visibility:hidden;pointer-events:none}
+.lk-clock{text-align:center;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.lk-clock b{display:block;font-size:64px;font-weight:300;line-height:1}
+.lk-clock span{font-size:16px;opacity:.9}
+.us-note a{color:var(--accent)}
+.lk-card{width:min(360px,100%);display:flex;flex-direction:column;gap:12px;align-items:stretch;padding:24px;border-radius:20px;
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);box-shadow:0 20px 50px rgba(0,0,0,.25);animation:pop .25s ease-out}
+.lk-av{width:84px;height:84px;border-radius:50%;margin:0 auto;display:grid;place-items:center;font-size:38px;
+  background:linear-gradient(135deg,var(--accent),#c084fc);box-shadow:0 8px 24px rgba(0,0,0,.3);border:3px solid rgba(255,255,255,.6)}
+.lk-card h1{text-align:center;font-size:22px;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.3)}
+.lk-sub{text-align:center;font-size:13px;opacity:.85;margin-top:-8px}
+.lk-card input:not([type=checkbox]){width:100%;padding:11px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.35);
+  background:rgba(255,255,255,.85);color:#1d2330;outline:none;font-size:14px}
+.lk-card input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.lk-pw{position:relative}.lk-pw input{padding-right:44px!important}
+.lk-pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:none;font-size:16px;opacity:.85;filter:grayscale(1) brightness(.4)}
+.lk-rem{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;opacity:.92}
+.lk-rem input{accent-color:var(--accent);width:16px;height:16px}
+.lk-btn{height:42px;border:none;border-radius:10px;background:var(--accent);color:#fff;font-weight:600;font-size:15px;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.lk-btn:hover{filter:brightness(1.1)}.lk-btn:disabled{opacity:.6;cursor:wait}
+.lk-msg{min-height:18px;text-align:center;font-size:13px;color:#fecaca;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.lk-msg.ok{color:#bbf7d0}
+.lk-srv{display:flex;flex-direction:column;gap:8px;font-size:12px}
+.lk-srv input{font-family:ui-monospace,Consolas,monospace!important;font-size:12px!important}
+.lk-srv .row{display:flex;gap:8px}.lk-srv .row button{flex:1}
+.lk-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;border-top:1px solid rgba(255,255,255,.25);padding-top:10px}
+.lk-foot .btn,.lk-srv .btn{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.35);color:#fff}
+.lk-mode i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#fbbf24}
+.lk-mode.srv i{background:#4ade80}
+#toast{position:fixed;left:50%;bottom:calc(var(--tb) + 16px);transform:translate(-50%,20px);z-index:9950;background:var(--glass);
+  backdrop-filter:blur(20px);border:1px solid var(--border);color:var(--text);padding:10px 18px;border-radius:12px;box-shadow:var(--shadow);
+  opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;font-size:13px;max-width:90vw}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.tb-user{display:flex;align-items:center;gap:7px;border:none;background:none;padding:4px 8px;border-radius:9px;font-size:12px;max-width:180px}
+.tb-user:hover{background:var(--accent-soft)}
+.tb-user span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.s-avatar.sm{width:26px;height:26px;font-size:12px;flex:none}
+.s-user small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
+.s-acts{display:flex;gap:6px}
+.us{padding:16px;display:flex;flex-direction:column;gap:18px}
+.us h3{font-size:14px;margin-bottom:8px}
+.us-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;align-items:end}
+.us-form label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--muted)}
+.us-form input,.us-form select{padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--win-bg2);outline:none;min-width:0;width:100%;color:var(--text)}
+.us-form input:focus,.us-form select:focus{border-color:var(--accent)}
+.us-form .btn{height:34px}
+.us-note{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
+.us-wrap{overflow-x:auto;background:var(--win-bg2);border-radius:10px;border:1px solid var(--border)}
+.us-t{width:100%;border-collapse:collapse;font-size:13px}
+.us-t th,.us-t td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+.us-t th{font-size:12px;color:var(--muted);font-weight:600}
+.us-t tr:last-child td{border-bottom:none}
+.us-t select{padding:3px 6px;border-radius:6px;border:1px solid var(--border);background:var(--win-bg);color:var(--text)}
+.us-t .acts{display:flex;gap:4px}.us-t .acts .btn{padding:3px 8px}
+.us-t .btn.danger:hover{background:#e5484d;color:#fff}
+.pill{border-radius:20px;padding:2px 10px;font-size:11px;font-weight:700;border:1px solid;background:none}
+.pill.on{color:#16a34a;border-color:#16a34a}.pill.off{color:#e5484d;border-color:#e5484d}.pill:disabled{cursor:default;opacity:.7}
+.rol{font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--accent-soft);color:var(--accent)}
+.you{font-size:11px;color:var(--accent)}
+.acc-info{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px;margin-bottom:10px}
+.acc-info span:nth-child(odd){color:var(--muted)}
 </style>
 </head>
-<body>
+<body class="locked">
+
+<!-- ======================= PANTALLA DE BLOQUEO (implementación multiusuario) ======================= -->
+<div id="lock">
+  <div class="lk-clock"><b id="lk-time">00:00</b><span id="lk-date"></span></div>
+  <form class="lk-card" id="lk-form" novalidate autocomplete="on">
+    <div class="lk-av">👤</div>
+    <h1>WebOS</h1>
+    <div class="lk-sub">Inicia sesión para continuar</div>
+    <input id="lk-user" placeholder="Usuario" autocomplete="username" autocapitalize="off" spellcheck="false">
+    <div class="lk-pw"><input id="lk-pass" type="password" placeholder="Contraseña" autocomplete="current-password"><button type="button" id="lk-eye" title="Mostrar contraseña" aria-label="Mostrar contraseña">👁</button></div>
+    <label class="lk-rem"><input type="checkbox" id="lk-remember" checked> Mantener la sesión iniciada en este dispositivo</label>
+    <button type="submit" class="lk-btn" id="lk-btn">Iniciar sesión</button>
+    <div class="lk-msg" id="lk-msg" role="alert"></div>
+    <div class="lk-srv hidden" id="lk-srv">
+      <div>Pega la URL de tu App Script (termina en <b>/exec</b>). Déjala vacía para usar el modo local.</div>
+      <input id="lk-url" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" spellcheck="false">
+      <div class="row"><button type="button" class="btn" id="lk-save">Guardar</button><button type="button" class="btn" id="lk-test">Probar conexión</button></div>
+    </div>
+    <div class="lk-foot"><span class="lk-mode" id="lk-mode"><i></i><span></span></span><button type="button" class="btn" id="lk-cfg">⚙ Servidor</button></div>
+  </form>
+</div>
+<div id="toast"></div>
 
 <!-- ======================= ESTRUCTURA ======================= -->
 <div id="desktop">
@@ -344,8 +435,8 @@ body.dark .mem-card.done .mem-b{background:#14532d}
   <div class="s-title">Aplicaciones</div>
   <div id="s-grid"></div>
   <div class="s-foot">
-    <div class="s-user"><div class="s-avatar">👤</div>Usuario</div>
-    <button class="btn" id="s-close-all" title="Cerrar todas las ventanas">⏻ Cerrar todo</button>
+    <div class="s-user"><div class="s-avatar" id="s-avatar">👤</div><div><span id="s-uname">Usuario</span><small id="s-urole"></small></div></div>
+    <div class="s-acts"><button class="btn" id="s-close-all" title="Cerrar todas las ventanas">✕ Cerrar todo</button><button class="btn" id="s-logout" title="Cerrar sesión">⏻ Cerrar sesión</button></div>
   </div>
 </div>
 
@@ -358,7 +449,7 @@ body.dark .mem-card.done .mem-b{background:#14532d}
     </button>
     <div id="tasks"></div>
   </div>
-  <div class="tb-right"><span title="Sonido activado">🔊</span><div id="clock"></div></div>
+  <div class="tb-right"><button class="tb-user" id="tb-user" title="Mi cuenta"><span class="s-avatar sm" id="tb-avatar">👤</span><span id="tb-uname"></span></button><span title="Sonido activado">🔊</span><div id="clock"></div><button class="tbtn" id="tb-logout" title="Cerrar sesión" aria-label="Cerrar sesión">⏻</button></div>
 </div>
 
 <script>
@@ -372,6 +463,168 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const pad = n => String(n).padStart(2, '0');
 const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
 const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = rand(0, i); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+
+/* ==========================================================================
+   CONFIGURACIÓN DEL SERVIDOR  ←  ÚNICA LÍNEA QUE DEBES EDITAR
+   Pega entre las comillas la URL de tu App Script (la que termina en /exec).
+   Si la dejas vacía, WebOS funciona en "modo local": los usuarios se
+   guardan solo en este navegador (útil para probar).
+   Usuario inicial: josias  ·  Contraseña inicial: 2026e
+   ========================================================================== */
+const SERVIDOR_URL = '';
+
+/* ===================== Conexión con el servidor (App Script) ===================== */
+const ROLES = ['admin', 'usuario', 'invitado'];
+const ROLE_NAMES = { admin: 'Administrador', usuario: 'Usuario', invitado: 'Invitado' };
+/* Apps del rol Invitado — edita esta lista si quieres cambiar sus permisos */
+const GUEST_APPS = ['calc', 'paint', 'notepad', 'music', 'snake', 'tetris', 'mines', 'memory', 'weather', 'settings'];
+const srvURL = () => { let u = ''; try { u = localStorage.getItem('webos_g_srv') || ''; } catch (e) {} return (u || SERVIDOR_URL || '').trim(); };
+const fail = (m, c) => { const e = new Error(m); e.codigo = c || ''; return e; };
+let SES = null;
+let USER = null; // usuario conectado: { usuario, nombre, rol }
+
+async function api(accion, datos) {
+const token = SES && SES.token, url = srvURL();
+if (!url) return LOCAL.run(accion, datos || {}, token);
+let r;
+try {
+  const res = await fetch(url, { method: 'POST', body: JSON.stringify({ accion, datos: datos || {}, token }), redirect: 'follow' });
+  r = await res.json();
+} catch (e) { const er = fail('No se pudo conectar con el servidor. Revisa tu conexión o la URL del App Script.'); er.red = true; throw er; }
+if (!r || !r.ok) throw fail((r && r.error) || 'Error desconocido', r && r.codigo);
+return r;
+}
+
+/* ----- Modo local: mismas reglas que el App Script, guardado en este navegador ----- */
+const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+async function sha(t, sal) {
+const s = sal + ':' + t;
+if (window.crypto && crypto.subtle) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(h), b => b.toString(16).padStart(2, '0')).join('');
+}
+let a = 0xdeadbeef, b = 0x41c6ce57;
+for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+return (a >>> 0).toString(16) + (b >>> 0).toString(16);
+}
+const LOCAL = {
+H: 12 * 3600e3,
+db() { let d = null; try { d = JSON.parse(localStorage.getItem('webos_g_db')); } catch (e) {} return d && d.users ? d : { users: {}, ses: {}, fallos: {} }; },
+async run(a, x, token) {
+  const d = this.db();
+  if (!Object.keys(d.users).length) {
+    const sal = rid();
+    d.users.josias = { usuario: 'josias', nombre: 'Josias', rol: 'admin', activo: true, sal, hash: await sha('2026e', sal), creado: Date.now(), ultimo: '', por: 'sistema' };
+  }
+  const f = this.A[a]; if (!f) throw fail('Acción desconocida');
+  try { return Object.assign({ ok: true }, await f.call(this, d, x, token)); }
+  finally { try { localStorage.setItem('webos_g_db', JSON.stringify(d)); } catch (e) {} }
+},
+ses(d, t, admin) {
+  const s = t && d.ses[t], now = Date.now();
+  if (!s || !s.activa) throw fail('Tu sesión fue cerrada', 'SESION');
+  if (s.expira < now) { s.activa = false; throw fail('Tu sesión expiró', 'SESION'); }
+  const u = d.users[s.usuario];
+  if (!u || !u.activo) { s.activa = false; throw fail('Tu cuenta fue desactivada', 'SESION'); }
+  if (admin && u.rol !== 'admin') throw fail('Solo un administrador puede hacer esto');
+  s.ultima = now; s.expira = now + this.H; s.rol = u.rol;
+  return { s, u, t };
+},
+pub: u => ({ usuario: u.usuario, nombre: u.nombre || u.usuario, rol: u.rol }),
+vUser(v) { const s = String(v || '').trim().toLowerCase(); if (!/^[a-z0-9._-]{3,30}$/.test(s)) throw fail('El usuario debe tener de 3 a 30 caracteres: letras minúsculas, números, punto, guion o guion bajo'); return s; },
+vPass(v) { if (String(v || '').length < 4) throw fail('La contraseña debe tener al menos 4 caracteres'); },
+vRol(v) { if (!ROLES.includes(v)) throw fail('Rol no válido'); return v; },
+guard(d, u, yo) {
+  if (u.usuario === yo.u.usuario) throw fail('No puedes desactivar, degradar ni eliminar tu propia cuenta');
+  if (u.rol === 'admin' && !Object.values(d.users).some(x => x.rol === 'admin' && x.activo && x.usuario !== u.usuario)) throw fail('Debe quedar al menos un administrador activo');
+},
+closeOf(d, usuario, except) { let n = 0; for (const t in d.ses) { const s = d.ses[t]; if (s.usuario === usuario && s.activa && t !== except) { s.activa = false; n++; } } return n; },
+sid: t => t.slice(0, 16),
+A: {
+  async login(d, x) {
+    const u0 = String(x.usuario || '').trim().toLowerCase(), p = String(x.clave || '');
+    if (!u0 || !p) throw fail('Escribe usuario y contraseña');
+    const fl = d.fallos[u0];
+    if (fl && fl.n >= 5 && Date.now() - fl.t < 3e5) throw fail('Demasiados intentos. Espera 5 minutos.');
+    const u = d.users[u0];
+    if (!u || await sha(p, u.sal) !== u.hash) { d.fallos[u0] = { n: (fl && Date.now() - fl.t < 3e5 ? fl.n : 0) + 1, t: Date.now() }; throw fail('Usuario o contraseña incorrectos'); }
+    if (!u.activo) throw fail('Tu cuenta está desactivada. Contacta al administrador.');
+    delete d.fallos[u0];
+    const t = rid() + rid(), now = Date.now();
+    d.ses[t] = { usuario: u.usuario, rol: u.rol, activa: true, creada: now, ultima: now, expira: now + this.H, dispositivo: String(x.dispositivo || '').slice(0, 120) };
+    u.ultimo = now;
+    for (const k in d.ses) if (!d.ses[k].activa || d.ses[k].expira < now) delete d.ses[k];
+    return { token: t, usuario: this.pub(u) };
+  },
+  async validar(d, x, t) { return { usuario: this.pub(this.ses(d, t).u) }; },
+  async salir(d, x, t) { if (d.ses[t]) d.ses[t].activa = false; return {}; },
+  async cambiarClave(d, x, t) {
+    const { u } = this.ses(d, t);
+    if (await sha(String(x.actual || ''), u.sal) !== u.hash) throw fail('La contraseña actual no es correcta');
+    this.vPass(x.nueva); u.sal = rid(); u.hash = await sha(x.nueva, u.sal); return {};
+  },
+  async usuarios(d, x, t) {
+    this.ses(d, t, true);
+    const now = Date.now(), act = Object.values(d.ses).filter(s => s.activa && s.expira > now);
+    return { roles: ROLES, usuarios: Object.values(d.users).map(u => ({ usuario: u.usuario, nombre: u.nombre, rol: u.rol, activo: u.activo, creado: u.creado, ultimo_acceso: u.ultimo, sesiones: act.filter(s => s.usuario === u.usuario).length })) };
+  },
+  async sesiones(d, x, t) {
+    this.ses(d, t, true);
+    const now = Date.now();
+    return { sesiones: Object.entries(d.ses).filter(([k, s]) => s.activa && s.expira > now).map(([k, s]) => ({ id: this.sid(k), usuario: s.usuario, rol: s.rol, creada: s.creada, ultima: s.ultima, dispositivo: s.dispositivo, propia: k === t })) };
+  },
+  async crearUsuario(d, x, t) {
+    const yo = this.ses(d, t, true), u = this.vUser(x.usuario);
+    if (d.users[u]) throw fail('Ya existe un usuario llamado "' + u + '"');
+    this.vPass(x.clave);
+    const rol = this.vRol(x.rol), sal = rid();
+    d.users[u] = { usuario: u, nombre: String(x.nombre || u).slice(0, 60), rol, activo: true, sal, hash: await sha(x.clave, sal), creado: Date.now(), ultimo: '', por: yo.u.usuario };
+    return {};
+  },
+  async editarUsuario(d, x, t) {
+    const yo = this.ses(d, t, true), u = d.users[String(x.usuario || '').toLowerCase()];
+    if (!u) throw fail('Usuario no encontrado');
+    if (x.nombre != null) u.nombre = String(x.nombre).slice(0, 60);
+    if (x.rol != null) { const r = this.vRol(x.rol); if (u.rol === 'admin' && r !== 'admin') this.guard(d, u, yo); u.rol = r; }
+    if (x.activo != null) { if (!x.activo) { this.guard(d, u, yo); this.closeOf(d, u.usuario); } u.activo = !!x.activo; }
+    return {};
+  },
+  async restablecerClave(d, x, t) {
+    const yo = this.ses(d, t, true), u = d.users[String(x.usuario || '').toLowerCase()];
+    if (!u) throw fail('Usuario no encontrado');
+    this.vPass(x.clave); u.sal = rid(); u.hash = await sha(x.clave, u.sal);
+    if (u.usuario !== yo.u.usuario) this.closeOf(d, u.usuario);
+    return {};
+  },
+  async eliminarUsuario(d, x, t) {
+    const yo = this.ses(d, t, true), u = d.users[String(x.usuario || '').toLowerCase()];
+    if (!u) throw fail('Usuario no encontrado');
+    this.guard(d, u, yo); this.closeOf(d, u.usuario); delete d.users[u.usuario]; return {};
+  },
+  async cerrarSesion(d, x, t) {
+    this.ses(d, t, true);
+    const k = Object.keys(d.ses).find(k => this.sid(k) === x.id);
+    if (!k) throw fail('La sesión ya no existe');
+    d.ses[k].activa = false; return {};
+  },
+  async cerrarSesionesDe(d, x, t) { this.ses(d, t, true); return { cerradas: this.closeOf(d, String(x.usuario || '').toLowerCase(), t) }; }
+}
+};
+
+/* ----- Sesión guardada en el dispositivo ----- */
+function loadSes() { for (const s of [localStorage, sessionStorage]) { try { const v = JSON.parse(s.getItem('webos_g_ses')); if (v && v.token) return v; } catch (e) {} } return null; }
+function saveSes(v, remember) { try { localStorage.removeItem('webos_g_ses'); sessionStorage.removeItem('webos_g_ses'); (remember ? localStorage : sessionStorage).setItem('webos_g_ses', JSON.stringify(v)); } catch (e) {} }
+function clearSes() { try { localStorage.removeItem('webos_g_ses'); sessionStorage.removeItem('webos_g_ses'); } catch (e) {} SES = null; }
+const deviceName = () => {
+const ua = navigator.userAgent;
+const b = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Navegador';
+const o = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '';
+return b + (o ? ' · ' + o : '') + ' · ' + screen.width + '×' + screen.height;
+};
+const fdt = v => { if (!v) return '—'; const d = new Date(v); return isNaN(d) ? '—' : d.toLocaleString('es', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+
+/** Aviso breve en pantalla */
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2800); }
 
 /* =====================================================================
    2. AUDIO (Web Audio API) · sonido de clic
@@ -411,14 +664,21 @@ const WALLS = [
   { n: 'Grafito',    v: 'linear-gradient(135deg,#232526,#414345)' },
 ];
 const ACCENTS = ['#4f8cff', '#8b5cf6', '#ec4899', '#ef4444', '#f59e0b', '#10b981', '#06b6d4', '#64748b'];
-const SYS = { wall: 0, dark: false, accent: '#4f8cff' };
-try { Object.assign(SYS, JSON.parse(localStorage.getItem('webos-settings') || '{}')); } catch (e) {}
+const SYS0 = { wall: 0, dark: false, accent: '#4f8cff' };
+const SYS = Object.assign({}, SYS0);
+/* Cada usuario guarda su propio fondo, tema y color */
+const sysKey = () => 'webos-settings-u-' + (USER ? USER.usuario : '_');
+function loadSys() {
+  Object.keys(SYS).forEach(k => delete SYS[k]); Object.assign(SYS, SYS0);
+  if (USER) { try { Object.assign(SYS, JSON.parse(localStorage.getItem(sysKey()) || '{}')); } catch (e) {} }
+  applyTheme();
+}
 function applyTheme() {
   if (!WALLS[SYS.wall]) SYS.wall = 0;
   $('#desktop').style.background = WALLS[SYS.wall].v;
   document.body.classList.toggle('dark', !!SYS.dark);
   document.documentElement.style.setProperty('--accent', SYS.accent);
-  try { localStorage.setItem('webos-settings', JSON.stringify(SYS)); } catch (e) {}
+  if (USER) { try { localStorage.setItem(sysKey(), JSON.stringify(SYS)); } catch (e) {} }
 }
 
 /* =====================================================================
@@ -550,6 +810,7 @@ function renderTaskbar() {
 /** Abre una app (instancia única; si ya está abierta, la trae al frente) */
 function openApp(id, arg) {
   const app = APPS[id]; if (!app) return;
+  if (!canOpen(id)) { toast('⛔ Tu rol no tiene acceso a ' + app.title); return; }
   const ex = [...WM.wins.values()].find(w => w.appId === id);
   if (ex) { beep(); if (arg && ex.api && ex.api.open) ex.api.open(arg); focus(ex); return ex; }
   return createWindow(app, id, arg);
@@ -589,8 +850,12 @@ const APPS = {
   terminal: { title: 'Terminal',          icon: '💻', g: 'linear-gradient(135deg,#334155,#0f172a)', w: 560, h: 360, kw: 'comandos consola',          init: initTerminal },
   browser:  { title: 'Navegador',         icon: '🌐', g: 'linear-gradient(135deg,#38bdf8,#2563eb)', w: 760, h: 500, kw: 'internet web paginas',      init: initBrowser },
   weather:  { title: 'Clima',             icon: '⛅', g: 'linear-gradient(135deg,#7dd3fc,#3b82f6)', w: 480, h: 560, kw: 'tiempo lluvia sol',         init: initWeather },
-  settings: { title: 'Configuración',     icon: '⚙️', g: 'linear-gradient(135deg,#a1a1aa,#52525b)', w: 560, h: 520, kw: 'fondo tema oscuro color',   init: initSettings },
+  settings: { title: 'Configuración',     icon: '⚙️', g: 'linear-gradient(135deg,#a1a1aa,#52525b)', w: 560, h: 560, kw: 'fondo tema oscuro color cuenta contraseña', init: initSettings },
+  users:    { title: 'Usuarios',          icon: '👥', g: 'linear-gradient(135deg,#818cf8,#4338ca)', w: 840, h: 580, kw: 'cuentas roles sesiones administrador', init: initUsers },
 };
+/** Apps que puede usar el rol del usuario conectado */
+const myApps = () => !USER ? [] : Object.keys(APPS).filter(k => USER.rol === 'admin' ? true : USER.rol === 'usuario' ? k !== 'users' : GUEST_APPS.includes(k));
+const canOpen = id => myApps().includes(id);
 const tile = a => `<div class="tile" style="--g:${a.g}">${a.icon}</div>`;
 
 /* =====================================================================
@@ -1136,19 +1401,20 @@ function initMemory(body, win) {
    ===================================================================== */
 const BOOT_TIME = Date.now();
 function initTerminal(body, win) {
-  body.innerHTML = `<div class="term"><div class="term-out"></div><div class="term-in"><span>usuario@webos:~$</span><input autocomplete="off" spellcheck="false"></div></div>`;
+  body.innerHTML = `<div class="term"><div class="term-out"></div><div class="term-in"><span>${esc(USER.usuario)}@webos:~$</span><input autocomplete="off" spellcheck="false"></div></div>`;
   const out = $('.term-out', body), inp = $('input', body), history = []; let hi = 0;
   const print = (t, cls) => { const d = el('div', cls); d.textContent = t; out.appendChild(d); out.scrollTop = out.scrollHeight; };
   print('WebOS Terminal v1.0 — escribe "help" para ver los comandos.', 't-acc');
 
   const CMDS = {
-    help: () => print('Comandos disponibles:\n  help        muestra esta ayuda\n  about       información del sistema\n  clear       limpia la pantalla\n  date        fecha y hora actual\n  echo <txt>  repite el texto\n  whoami      usuario actual\n  ls          lista las apps\n  open <app>  abre una aplicación\n  neofetch    resumen del sistema\n  uptime      tiempo encendido\n  history     comandos usados\n  coffee      ☕', 't-ok'),
+    help: () => print('Comandos disponibles:\n  help        muestra esta ayuda\n  about       información del sistema\n  clear       limpia la pantalla\n  date        fecha y hora actual\n  echo <txt>  repite el texto\n  whoami      usuario actual\n  ls          lista las apps\n  open <app>  abre una aplicación\n  neofetch    resumen del sistema\n  uptime      tiempo encendido\n  history     comandos usados\n  logout      cerrar sesión\n  coffee      ☕', 't-ok'),
     about: () => print('WebOS 1.0\nUn sistema operativo de juguete hecho con HTML, CSS y JavaScript\nvanilla, en un solo archivo. Sin internet, sin dependencias. 💜'),
     clear: () => { out.innerHTML = ''; },
     date: () => print(new Date().toLocaleString('es', { dateStyle: 'full', timeStyle: 'medium' })),
     echo: a => print(a.join(' ')),
-    whoami: () => print('usuario'),
-    ls: () => print(Object.entries(APPS).map(([id, a]) => `${a.icon} ${id.padEnd(9)} ${a.title}`).join('\n')),
+    whoami: () => print(`${USER.usuario} (${ROLE_NAMES[USER.rol]})`),
+    logout: () => { print('Cerrando sesión…', 't-ok'); setTimeout(() => logout(), 300); },
+    ls: () => print(Object.entries(APPS).filter(([id]) => canOpen(id)).map(([id, a]) => `${a.icon} ${id.padEnd(9)} ${a.title}`).join('\n')),
     open: a => {
       const q = (a[0] || '').toLowerCase(), id = Object.keys(APPS).find(k => k === q || APPS[k].title.toLowerCase() === q);
       if (!q) return print('Uso: open <app>   (usa "ls" para ver las apps)', 't-err');
@@ -1158,11 +1424,11 @@ function initTerminal(body, win) {
     uptime: () => { const s = Math.floor((Date.now() - BOOT_TIME) / 1000); print(`Encendido hace ${Math.floor(s / 60)} min ${s % 60} s`); },
     history: () => print(history.map((h, i) => `${i + 1}  ${h}`).join('\n') || '(vacío)'),
     coffee: () => print('   ( (\n    ) )\n  .______.\n  |      |]\n  \\      /\n   `----\'   ¡Café listo!', 't-acc'),
-    neofetch: () => print(`   _       __     __   ____  _____    usuario@webos\n  | |     / /__  / /_ / __ \\/ ___/    -------------\n  | | /| / / _ \\/ __ \\/ / / /\\__ \\     OS: WebOS 1.0\n  | |/ |/ /  __/ /_/ / /_/ /___/ /     Apps: ${Object.keys(APPS).length}\n  |__/|__/\\___/_.___/\\____//____/      Tema: ${SYS.dark ? 'oscuro' : 'claro'}\n                                       Ventanas: ${WM.wins.size}`, 't-acc'),
+    neofetch: () => print(`   _       __     __   ____  _____    ${USER.usuario}@webos\n  | |     / /__  / /_ / __ \\/ ___/    -------------\n  | | /| / / _ \\/ __ \\/ / / /\\__ \\     OS: WebOS 1.0\n  | |/ |/ /  __/ /_/ / /_/ /___/ /     Apps: ${myApps().length}\n  |__/|__/\\___/_.___/\\____//____/      Tema: ${SYS.dark ? 'oscuro' : 'claro'}\n                                       Ventanas: ${WM.wins.size}`, 't-acc'),
   };
   inp.addEventListener('keydown', e => {
     if (e.key === 'Enter') {
-      const line = inp.value.trim(); print('usuario@webos:~$ ' + line, 't-dim'); inp.value = '';
+      const line = inp.value.trim(); print(USER.usuario + '@webos:~$ ' + line, 't-dim'); inp.value = '';
       if (!line) return;
       history.push(line); hi = history.length;
       const [cmd, ...args] = line.split(/\s+/);
@@ -1179,6 +1445,16 @@ function initTerminal(body, win) {
    ===================================================================== */
 function initSettings(body, win) {
   body.innerHTML = `<div class="set">
+    <div><h3>👤 Mi cuenta</h3>
+      <div class="acc-info"><span>Usuario</span><span>${esc(USER.usuario)}</span><span>Nombre</span><span>${esc(USER.nombre)}</span>
+        <span>Rol</span><span><span class="rol">${ROLE_NAMES[USER.rol]}</span></span><span>Servidor</span><span>${srvURL() ? 'Google Sheets' : 'Modo local (este navegador)'}</span></div>
+      <form class="us-form" id="pw-form" autocomplete="off">
+        <label>Contraseña actual<input type="password" name="a" autocomplete="current-password"></label>
+        <label>Nueva contraseña<input type="password" name="n" autocomplete="new-password"></label>
+        <label>Repetir nueva<input type="password" name="r" autocomplete="new-password"></label>
+        <button class="btn primary" type="submit">Cambiar</button>
+      </form>
+      <button class="btn" id="set-logout" style="margin-top:10px">⏻ Cerrar sesión</button></div>
     <div><h3>🖼️ Fondo de pantalla</h3><div class="wall-grid"></div></div>
     <div><h3>🌗 Apariencia</h3><div class="seg"><button data-d="0">☀️ Claro</button><button data-d="1">🌙 Oscuro</button></div></div>
     <div><h3>🎨 Color del sistema</h3><div class="acc-row"></div></div>
@@ -1194,7 +1470,93 @@ function initSettings(body, win) {
   ACCENTS.forEach(c => { const b = el('button', 'acc'); b.dataset.c = c; b.style.background = c; b.onclick = () => { SYS.accent = c; applyTheme(); render(); }; ar.appendChild(b); });
   const pk = el('input'); pk.type = 'color'; pk.value = SYS.accent; pk.title = 'Color personalizado';
   pk.oninput = () => { SYS.accent = pk.value; applyTheme(); render(); }; ar.appendChild(pk);
+  $('#set-logout', body).onclick = () => logout();
+  $('#pw-form', body).onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target, a = f.a.value, n = f.n.value, r = f.r.value;
+    if (n !== r) return toast('Las contraseñas nuevas no coinciden');
+    if (n.length < 4) return toast('La contraseña debe tener al menos 4 caracteres');
+    const b = $('button', f); b.disabled = true;
+    try { await api('cambiarClave', { actual: a, nueva: n }); f.reset(); toast('🔑 Contraseña cambiada'); }
+    catch (er) { apiError(er); }
+    b.disabled = false;
+  };
   render();
+}
+
+/* =====================================================================
+   17b. APP · USUARIOS (solo administradores)
+   ===================================================================== */
+function initUsers(body, win) {
+  body.innerHTML = `<div class="us">
+    <div><h3>➕ Crear usuario</h3>
+      <form class="us-form" id="nu" autocomplete="off">
+        <label>Usuario<input name="u" placeholder="ej. maria" autocapitalize="off" spellcheck="false"></label>
+        <label>Nombre<input name="n" placeholder="María Pérez"></label>
+        <label>Contraseña<input name="p" type="password" autocomplete="new-password"></label>
+        <label>Rol<select name="r">${ROLES.map(r => `<option value="${r}" ${r === 'usuario' ? 'selected' : ''}>${ROLE_NAMES[r]}</option>`).join('')}</select></label>
+        <button class="btn primary" type="submit">Crear</button>
+      </form>
+      <div class="us-note"><b>Administrador:</b> todo, incluida esta app · <b>Usuario:</b> todas las apps menos Usuarios · <b>Invitado:</b> Calculadora, Paint, Bloc de notas, Música, los cuatro juegos, Clima y Configuración.
+        <br>${srvURL() ? 'Conectado a Google Sheets.' : 'Modo local: los usuarios se guardan solo en este navegador.'} <a href="#" id="us-ref">⟳ Actualizar</a></div></div>
+    <div><h3>👥 Usuarios</h3><div class="us-wrap"><table class="us-t" id="ul"><thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th><th>Último acceso</th><th>Sesiones</th><th>Acciones</th></tr></thead><tbody><tr><td colspan="7">Cargando…</td></tr></tbody></table></div></div>
+    <div><h3>🟢 Sesiones activas</h3><div class="us-wrap"><table class="us-t" id="sl"><thead><tr><th>Usuario</th><th>Rol</th><th>Inicio</th><th>Última actividad</th><th>Dispositivo</th><th></th></tr></thead><tbody></tbody></table></div></div>
+  </div>`;
+  let busy = false;
+  const load = async () => {
+    if (busy) return; busy = true;
+    try {
+      const [a, s] = await Promise.all([api('usuarios'), api('sesiones')]);
+      $('#ul tbody', body).innerHTML = a.usuarios.map(u => {
+        const me = u.usuario === USER.usuario;
+        return `<tr data-u="${esc(u.usuario)}">
+          <td><b>${esc(u.usuario)}</b> ${me ? '<span class="you">(tú)</span>' : ''}</td><td>${esc(u.nombre || '')}</td>
+          <td><select data-a="rol" ${me ? 'disabled' : ''}>${ROLES.map(r => `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${ROLE_NAMES[r]}</option>`).join('')}</select></td>
+          <td><button class="pill ${u.activo ? 'on' : 'off'}" data-a="act" ${me ? 'disabled' : ''} title="Activar / desactivar cuenta">${u.activo ? 'Activo' : 'Inactivo'}</button></td>
+          <td>${fdt(u.ultimo_acceso)}</td><td>${u.sesiones}</td>
+          <td><div class="acts"><button class="btn" data-a="pw" title="Restablecer contraseña">🔑</button><button class="btn" data-a="kick" title="Cerrar sus sesiones">⏏</button>${me ? '' : '<button class="btn danger" data-a="del" title="Eliminar usuario">🗑</button>'}</div></td></tr>`;
+      }).join('') || '<tr><td colspan="7">Sin usuarios</td></tr>';
+      $('#sl tbody', body).innerHTML = s.sesiones.map(x => `<tr>
+          <td><b>${esc(x.usuario)}</b> ${x.propia ? '<span class="you">(esta)</span>' : ''}</td><td><span class="rol">${ROLE_NAMES[x.rol] || esc(x.rol)}</span></td>
+          <td>${fdt(x.creada)}</td><td>${fdt(x.ultima)}</td><td>${esc(x.dispositivo || '—')}</td>
+          <td>${x.propia ? '' : `<button class="btn danger" data-a="end" data-id="${esc(x.id)}">Cerrar</button>`}</td></tr>`).join('')
+        || '<tr><td colspan="6" style="color:var(--muted)">No hay sesiones activas</td></tr>';
+    } catch (e) { apiError(e); }
+    busy = false;
+  };
+  const run = async (accion, datos, msg) => {
+    let ok = false;
+    try { const r = await api(accion, datos); ok = true; if (msg) toast(typeof msg === 'function' ? msg(r) : msg); }
+    catch (e) { apiError(e); }
+    load(); return ok;
+  };
+  $('#nu', body).onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target, d = { usuario: f.u.value.trim().toLowerCase(), nombre: f.n.value.trim(), clave: f.p.value, rol: f.r.value };
+    if (!d.usuario || !d.clave) return toast('Escribe usuario y contraseña');
+    if (await run('crearUsuario', d, `✅ Usuario "${d.usuario}" creado`)) { f.u.value = ''; f.n.value = ''; f.p.value = ''; }
+  };
+  $('#us-ref', body).onclick = e => { e.preventDefault(); load(); };
+  body.addEventListener('change', e => {
+    const t = e.target; if (t.dataset.a !== 'rol') return;
+    const u = t.closest('tr').dataset.u; run('editarUsuario', { usuario: u, rol: t.value }, `Rol de ${u}: ${ROLE_NAMES[t.value]}`);
+  });
+  body.addEventListener('click', e => {
+    const t = e.target.closest('button[data-a]'); if (!t) return;
+    const a = t.dataset.a, tr = t.closest('tr'), u = tr && tr.dataset.u;
+    if (a === 'act') {
+      const on = t.classList.contains('on');
+      if (on && !confirm(`¿Desactivar la cuenta "${u}"? Saldrá del sistema de inmediato.`)) return;
+      run('editarUsuario', { usuario: u, activo: !on }, on ? 'Cuenta desactivada' : 'Cuenta activada');
+    }
+    if (a === 'pw') { const p = prompt(`Nueva contraseña para "${u}" (mínimo 4 caracteres):`); if (p) run('restablecerClave', { usuario: u, clave: p }, '🔑 Contraseña restablecida'); }
+    if (a === 'kick' && confirm(`¿Cerrar todas las sesiones de "${u}"?`)) run('cerrarSesionesDe', { usuario: u }, r => (r.cerradas || 0) + ' sesiones cerradas');
+    if (a === 'del' && confirm(`¿Eliminar definitivamente el usuario "${u}"?`)) run('eliminarUsuario', { usuario: u }, 'Usuario eliminado');
+    if (a === 'end') run('cerrarSesion', { id: t.dataset.id }, 'Sesión cerrada');
+  });
+  load();
+  const iv = setInterval(load, 30000);
+  win.cleanups.push(() => clearInterval(iv));
 }
 
 /* =====================================================================
@@ -1326,14 +1688,17 @@ function initWeather(body, win) {
 /* =====================================================================
    20. ESCRITORIO, MENÚ DE INICIO, RELOJ Y ARRANQUE
    ===================================================================== */
-// Iconos del escritorio
+// Iconos del escritorio (solo las apps que permite el rol)
 const coarse = matchMedia('(pointer:coarse)').matches;
-Object.entries(APPS).forEach(([id, a]) => {
-  const d = el('button', 'dicon', `${tile(a)}<span>${a.title}</span>`);
-  d.onclick = () => { $$('.dicon').forEach(x => x.classList.remove('sel')); d.classList.add('sel'); if (coarse) openApp(id); };
-  d.ondblclick = () => openApp(id);
-  $('#icons').appendChild(d);
-});
+function renderIcons() {
+  $('#icons').innerHTML = '';
+  Object.entries(APPS).filter(([id]) => canOpen(id)).forEach(([id, a]) => {
+    const d = el('button', 'dicon', `${tile(a)}<span>${a.title}</span>`);
+    d.onclick = () => { $$('.dicon').forEach(x => x.classList.remove('sel')); d.classList.add('sel'); if (coarse) openApp(id); };
+    d.ondblclick = () => openApp(id);
+    $('#icons').appendChild(d);
+  });
+}
 $('#desktop').addEventListener('pointerdown', e => { if (!e.target.closest('.dicon')) $$('.dicon').forEach(x => x.classList.remove('sel')); });
 
 // Widget de clima (escritorio + barra de tareas)
@@ -1347,7 +1712,7 @@ $('#tb-wx').onclick = () => openApp('weather');
 const startEl = $('#start'), sInput = $('#s-search'), sGrid = $('#s-grid');
 function renderStart(q = '') {
   q = q.trim().toLowerCase(); sGrid.innerHTML = '';
-  const list = Object.entries(APPS).filter(([id, a]) => !q || (a.title + ' ' + id + ' ' + a.kw).toLowerCase().includes(q));
+  const list = Object.entries(APPS).filter(([id, a]) => canOpen(id) && (!q || (a.title + ' ' + id + ' ' + a.kw).toLowerCase().includes(q)));
   if (!list.length) { sGrid.innerHTML = '<p class="s-empty">Sin resultados 🤷</p>'; return; }
   list.forEach(([id, a]) => { const b = el('button', 's-app', `${tile(a)}<span>${a.title}</span>`); b.onclick = () => { closeStart(); openApp(id); }; sGrid.appendChild(b); });
 }
@@ -1368,14 +1733,130 @@ document.addEventListener('pointerdown', e => {
 function tickClock() {
   const d = new Date();
   $('#clock').innerHTML = `<b>${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}</b>${d.toLocaleDateString('es', { day: '2-digit', month: 'short', year: 'numeric' })}`;
+  $('#lk-time').textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const ld = d.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('#lk-date').textContent = ld[0].toUpperCase() + ld.slice(1);
 }
 tickClock(); setInterval(tickClock, 1000);
 
 // Un primer clic en cualquier parte activa el audio del navegador
 document.addEventListener('pointerdown', () => audio(), { once: true });
 
+/* =====================================================================
+   21. IMPLEMENTACIÓN MULTIUSUARIO · inicio y cierre de sesión
+   ===================================================================== */
+let pingTimer = null;
+const lkMsg = (t, ok) => { const m = $('#lk-msg'); m.textContent = t || ''; m.classList.toggle('ok', !!ok); };
+function lkMode() {
+  const m = $('#lk-mode'), u = srvURL();
+  m.classList.toggle('srv', !!u);
+  $('span', m).textContent = u ? 'Servidor: Google Sheets' : 'Modo local (sin servidor)';
+  $('#lk-url').value = u;
+}
+function showLock(msg, last) {
+  document.body.classList.add('locked');
+  lkMode(); lkMsg(msg || '');
+  $('#lk-btn').disabled = false; $('#lk-pass').value = '';
+  if (last) $('#lk-user').value = last;
+  $('#lock').classList.remove('off');
+  setTimeout(() => $(last ? '#lk-pass' : '#lk-user').focus(), 120);
+}
+function paintUser() {
+  const ini = (USER.nombre || USER.usuario).trim()[0].toUpperCase();
+  $('#s-avatar').textContent = ini; $('#tb-avatar').textContent = ini;
+  $('#s-uname').textContent = USER.nombre; $('#s-urole').textContent = ROLE_NAMES[USER.rol];
+  $('#tb-uname').textContent = USER.usuario; $('#tb-user').title = USER.nombre + ' — ' + ROLE_NAMES[USER.rol];
+}
+/* Los ajustes guardados antes de la implementación multiusuario pasan al primer usuario que entra */
+function migrateLegacy() {
+  try { const v = localStorage.getItem('webos-settings'); if (v != null) { if (localStorage.getItem(sysKey()) == null) localStorage.setItem(sysKey(), v); localStorage.removeItem('webos-settings'); } } catch (e) {}
+}
+function loginSuccess(u) {
+  USER = { usuario: u.usuario, nombre: u.nombre || u.usuario, rol: u.rol };
+  if (SES) SES.usuario = USER;
+  migrateLegacy(); loadSys(); renderIcons(); paintUser();
+  document.body.classList.remove('locked');
+  $('#lock').classList.add('off');
+  beep(660, 990, .12, .06);
+  setTimeout(() => toast(`👋 Bienvenido, ${USER.nombre}`), 300);
+  clearInterval(pingTimer); pingTimer = setInterval(ping, 60000);
+}
+/* Cada minuto comprueba que la cuenta y la sesión sigan activas */
+async function ping() {
+  if (!USER || !SES) return;
+  try {
+    const u = (await api('validar')).usuario;
+    if (u.rol !== USER.rol) {
+      USER.rol = u.rol; USER.nombre = u.nombre; SES.usuario = USER;
+      [...WM.wins.values()].forEach(w => { if (APPS[w.appId] && !canOpen(w.appId)) closeWin(w); });
+      renderIcons(); paintUser(); toast('Tu rol cambió a ' + ROLE_NAMES[u.rol]);
+    }
+  } catch (e) { if (e.codigo === 'SESION') logout(e.message); }
+}
+function apiError(e) {
+  if (e && e.codigo === 'SESION') return logout(e.message);
+  toast('⚠️ ' + (e && e.message ? e.message : 'Error'));
+}
+async function logout(msg) {
+  if (!USER) return;
+  clearInterval(pingTimer);
+  if (!msg) { try { await api('salir'); } catch (e) {} }
+  closeStart();
+  [...WM.wins.values()].forEach(closeWin);
+  NOTES.length = 0;                       // las notas de la sesión no pasan al siguiente usuario
+  clearSes();
+  const last = USER.usuario;
+  USER = null; loadSys(); renderIcons();
+  showLock(msg || '', last);
+}
+async function restoreSession() {
+  const s = loadSes();
+  if (!s) return showLock();
+  SES = s;
+  try { loginSuccess((await api('validar')).usuario); }
+  catch (e) {
+    if (e.red && s.usuario) { loginSuccess(s.usuario); toast('⚠️ Sin conexión con el servidor: trabajando sin verificar'); }
+    else { clearSes(); showLock(e.codigo === 'SESION' ? e.message : ''); }
+  }
+}
+
+$('#lk-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const u = $('#lk-user').value.trim().toLowerCase(), p = $('#lk-pass').value, btn = $('#lk-btn');
+  if (!u || !p) return lkMsg('Escribe usuario y contraseña');
+  btn.disabled = true; lkMsg('Verificando…', true);
+  try {
+    const r = await api('login', { usuario: u, clave: p, dispositivo: deviceName() });
+    SES = { token: r.token, usuario: r.usuario };
+    saveSes(SES, $('#lk-remember').checked);
+    lkMsg(''); loginSuccess(r.usuario);
+  } catch (er) { lkMsg(er.message); btn.disabled = false; beep(200, 120, .2, .06); $('#lk-pass').select(); }
+});
+$('#lk-eye').onclick = () => { const i = $('#lk-pass'); i.type = i.type === 'password' ? 'text' : 'password'; };
+$('#lk-cfg').onclick = () => { $('#lk-srv').classList.toggle('hidden'); if (!$('#lk-srv').classList.contains('hidden')) $('#lk-url').focus(); };
+const validURL = v => !v || /^https:\/\/script\.google(usercontent)?\.com\/.+/.test(v);
+$('#lk-save').onclick = () => {
+  const v = $('#lk-url').value.trim();
+  if (!validURL(v)) return lkMsg('La URL debe empezar por https://script.google.com/');
+  try { (v && v !== SERVIDOR_URL) ? localStorage.setItem('webos_g_srv', v) : localStorage.removeItem('webos_g_srv'); } catch (e) {}
+  lkMode(); lkMsg(v ? 'Servidor guardado' : 'Modo local activado', true); $('#lk-srv').classList.add('hidden');
+};
+$('#lk-test').onclick = async () => {
+  const v = $('#lk-url').value.trim();
+  if (!v) return lkMsg('Pega primero la URL');
+  if (!validURL(v)) return lkMsg('La URL debe empezar por https://script.google.com/');
+  lkMsg('Probando…', true);
+  try { const r = await (await fetch(v)).json(); lkMsg(r && r.ok ? '✓ Conexión correcta con el servidor' : 'Respuesta inesperada', !!(r && r.ok)); }
+  catch (e) { lkMsg('No responde. Revisa la URL y que el acceso sea "Cualquier usuario".'); }
+};
+$('#s-logout').onclick = () => logout();
+$('#tb-logout').onclick = () => logout();
+$('#tb-user').onclick = () => openApp('settings');
+document.addEventListener('visibilitychange', () => { if (!document.hidden) ping(); });
+
 // Arranque
 applyTheme();
+restoreSession();
 </script>
 </body>
 </html>
